@@ -1028,7 +1028,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.2.0';
+const APP_VERSION='2.2.1';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1036,6 +1036,7 @@ async function checkUpdate(){
       if(hot){A.hotUpdate()}else{ui.update=v;render()}}}catch(e){}
 }
 window.onHotReady=v=>{ui.hot=v;render()};
+setTimeout(()=>{try{window.Android&&Android.bootOk&&Android.bootOk()}catch(e){}},2000);
 const WHATSNEW=[['2.1','Invite tickets with your avatar waving from the tear line','Long trip descriptions wrap neatly on tickets','Tidier Trip page, Settings and People screens','The Android app now updates itself, no more downloads','Short room codes and safer payments with confirmations']];
 function showWhatsNew(){ask('What\u2019s new in '+APP_VERSION,`<ul class="wn">${WHATSNEW[0].slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="margin-bottom:0"><a href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">See all versions</a></p>`,'Nice',()=>0)}
 setTimeout(()=>{const sv=store.seenVer;if(sv!==APP_VERSION){store.seenVer=APP_VERSION;persist();if(sv&&vcmp(APP_VERSION,sv)>0)showWhatsNew()}},1500);
