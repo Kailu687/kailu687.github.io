@@ -64,11 +64,11 @@ export class Room {
     return new Response('Method not allowed', { status: 405 });
   }
   // Short room codes: an invite holds the trip's share code, encrypted with a key
-  // derived from the room code, which the server never receives. Kept 30 days.
+  // derived from the room code, which the server never receives. Kept until the trip owner replaces it.
   async invite(req) {
     if (req.method === 'GET') {
       const inv = await this.state.storage.get('inv');
-      if (!inv || inv.exp < Date.now()) return Response.json({ data: null }, { status: 404 });
+      if (!inv) return Response.json({ data: null }, { status: 404 });
       return Response.json({ data: inv.data });
     }
     if (req.method === 'PUT') {
@@ -80,7 +80,7 @@ export class Room {
       if (typeof data !== 'string') return new Response('Bad data', { status: 400 });
       const old = await this.state.storage.get('inv');
       if (old && old.auth !== auth) return new Response('Code taken', { status: 409 });
-      await this.state.storage.put('inv', { auth, data, exp: Date.now() + 30 * 864e5 });
+      await this.state.storage.put('inv', { auth, data, at: Date.now() });
       return Response.json({ ok: true });
     }
     return new Response('Method not allowed', { status: 405 });

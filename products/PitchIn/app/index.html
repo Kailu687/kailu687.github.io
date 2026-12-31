@@ -1024,7 +1024,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.3';
+const APP_VERSION='2.1.4';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1060,8 +1060,8 @@ function drawTicket(t,code,link){
   x.font=F(600,30);x.globalAlpha=.7;x.fillText('YOU\u2019RE INVITED TO',M+60,TOP+250);x.globalAlpha=1;
   let f=96;x.font=F(700,f);while(x.measureText(t.name).width>TW-120&&f>44){f-=4;x.font=F(700,f)}x.fillText(t.name,M+60,TOP+250+f+10);
   const days=[...new Set(t.expenses.map(e=>e.day))].sort();
-  const cells=[['DATES',days.length?fmtDay(days[0])+(days.length>1?' \u2013 '+fmtDay(days[days.length-1]):''):'Upcoming'],['SQUAD',t.people.length+' people'],['HOST',meOf(t)||store.me.name||'You']];
-  const cw=(TW-120)/3;cells.forEach(([a,b],i)=>{const X=M+60+i*cw;x.globalAlpha=.65;x.font=F(700,26);x.fillStyle='#0a0a0a';x.fillText(a,X,CUT-190);x.globalAlpha=1;x.font=F(700,i?40:34);let bb=b;while(x.measureText(bb).width>cw-12&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb+='…';x.fillText(bb,X,CUT-135)});
+  const cells=[['DATES',days.length?fmtDay(days[0])+(days.length>1?' \u2013 '+fmtDay(days[days.length-1]):''):'Upcoming'],['SQUAD',t.people.length+' people'],['INVITED BY',meOf(t)||store.me.name||'A friend']];
+  const CW=[.42,.27,.31].map(k=>k*(TW-120)),CX=[0,CW[0],CW[0]+CW[1]];cells.forEach(([a,b],i)=>{const X=M+60+CX[i],cw=CW[i];x.globalAlpha=.65;x.font=F(700,26);x.fillStyle='#0a0a0a';x.fillText(a,X,CUT-190);x.globalAlpha=1;x.font=F(700,i?40:34);let bb=b;while(x.measureText(bb).width>cw-12&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb+='…';x.fillText(bb,X,CUT-135)});
   x.font=F(500,30);x.globalAlpha=.75;x.fillText('Split the bills fairly. Everyone sees the same numbers.',M+60,CUT-60);x.globalAlpha=1;
   x.fillStyle='#5c5c5c';x.font=F(700,28);x.textAlign='center';x.fillText('ROOM CODE',W/2,CUT+100);
   x.fillStyle='#0a0a0a';x.font=F(700,130);x.fillText(fmtRc(code),W/2,CUT+235);
