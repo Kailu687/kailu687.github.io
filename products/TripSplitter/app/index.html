@@ -175,6 +175,7 @@ if(!store||!Array.isArray(store.trips)||!store.trips.length){
   else store.trips.push(blankTrip('My trip'));
 }
 store.trips.forEach(normTrip);
+if(!Array.isArray(store.teams))store.teams=[];
 if(!store.trips.some(t=>t.id===store.cur))store.cur=store.trips[0].id;
 let saveOk=true;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(store));saveOk=true}catch(e){saveOk=false}}
@@ -218,6 +219,20 @@ function simpleDebts(t=T()){
     if(!db[i][1])i++;if(!cr[j][1])j++;
   }
   return out;
+}
+function ledger(p,t=T()){
+  const L=[];
+  t.expenses.slice().sort((a,b)=>a.day<b.day?-1:1).forEach(e=>{
+    if(e.payer===p){const o=sum(e.for.filter(q=>q!==p).map(q=>due(e,q)));const own=share(e,p);
+      L.push({d:e.day,t:`Paid ${money(e.amount)} for ${e.what}${own?`, own share ${money(own)}`:''}${o<e.amount-own?', some shares paid back':''}`,v:o})}
+    else if(e.for.includes(p)){const v=due(e,p);L.push({d:e.day,t:`Share of ${e.what} (${e.payer} paid)${v?'':', already paid back'}`,v:-v})}
+  });
+  t.payments.forEach(x=>{if(x.from===p)L.push({t:`Paid ${x.to} back`,v:x.amount});if(x.to===p)L.push({t:`Got paid by ${x.from}`,v:-x.amount})});
+  return L;
+}
+function checks(t=T()){
+  const n=net(t),tot=sum(t.expenses.map(e=>e.amount)),sh=sum(t.people.map(p=>shareOf(p,t)));
+  return{zero:sum(Object.values(n))===0,shares:sh===tot,tot,sh,debt:sum(pairDebts(t).map(x=>x.amount)),pos:sum(Object.values(n).filter(v=>v>0))};
 }
 const debts=()=>ui.simple?simpleDebts():pairDebts();
 const paidBy=(p,t=T())=>sum(t.expenses.filter(e=>e.payer===p).map(e=>e.amount));
@@ -292,9 +307,13 @@ balances(){
     <div class="split" style="margin:8px 0"><div><small>Paid for others</small><div><b>${money(paidBy(p))}</b></div></div><div><small>Own share of costs</small><div><b>${money(shareOf(p))}</b></div></div></div>
     ${pays.map(x=>row(`Pays ${esc(x.to)}`,`<span class="amt">${money(x.amount)}</span> <button type="button" class="ghost" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Mark paid</button>`)).join('')}
     ${gets.map(x=>row(`Gets from ${esc(x.from)}`,`<span class="amt pos">${money(x.amount)}</span>`)).join('')}
-    ${!pays.length&&!gets.length?'<small>Nothing to pay or receive.</small>':''}</div>`;
+    ${!pays.length&&!gets.length?'<small>Nothing to pay or receive.</small>':''}
+    <details><summary>Show the maths ▾</summary>${ledger(p).map(l=>row(`<small style="display:block;color:var(--ink)">${esc(l.t)}</small>`,`<span class="amt ${l.v>0?'pos':l.v<0?'neg':''}" style="font-size:.95rem">${l.v>0?'+':''}${l.v?money(l.v):'—'}</span>`)).join('')}${row('<b>Balance</b>',`<b class="amt">${v>0?'+':''}${money(v)}</b>`)}<small>+ means others owe ${esc(p)}, − means ${esc(p)} owes.</small></details></div>`;
   };
-  return `<div style="max-width:420px">${pick}</div>${modeSeg()}<div class="grid" style="margin-top:12px">${(me?[me]:t.people).map(card).join('')}</div>`;
+  const c=checks(t);
+  const ok=c.zero&&c.shares;
+  const trust=t.expenses.length?`<div class="card" style="margin-top:16px;background:var(--field);color:var(--fieldink)"><b>${ok?'✓ The maths checks out':'⚠ Something doesn\u2019t add up'}</b><small style="color:inherit;opacity:.85;display:block">Everyone's shares add up to ${money(c.sh)}, the trip total is ${money(c.tot)}. All balances add up to ${money(sum(Object.values(n)))}, so what people owe equals what others get back (${money(c.pos)}). Open "Show the maths" under anyone to see each line.</small></div>`:'';
+  return `${trust}<div style="max-width:420px">${pick}</div>${modeSeg()}<div class="grid" style="margin-top:12px">${(me?[me]:t.people).map(card).join('')}</div>`;
 },
 settle(){
   const t=T(),owed=debts();
@@ -306,15 +325,20 @@ settle(){
 },
 people(){
   const t=T();
-  return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2><form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
+  return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2>${store.teams.length?`<div class="toolbar" style="margin-top:0;margin-bottom:8px"><select id="loadTeam" aria-label="Add a saved team"><option value="">Add everyone from a saved team…</option>${store.teams.map(x=>`<option value="${x.id}">${esc(x.name)} (${x.people.length})</option>`).join('')}</select></div>`:''}<form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
   ${t.people.map((p,i)=>{const used=t.expenses.some(e=>e.payer===p||e.for.includes(p))||t.payments.some(x=>x.from===p||x.to===p);
-    return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}</div>`;
+    return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}
+  ${t.people.length>1?`<div class="actions"><button type="button" class="ghost" id="saveTeam">${t.team&&store.teams.some(x=>x.id===t.team)?'Update team “'+esc(store.teams.find(x=>x.id===t.team).name)+'”':'Save these people as a team'}</button></div>`:''}</div>`;
 },
 trip(){
   const t=T();
   return `<div style="max-width:640px">
   <h2>Appearance</h2>
   <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
+  <h2>Saved teams</h2>
+  <p class="mute">Save a group once and pick it when you start a trip.</p>
+  ${store.teams.map(x=>row(`<b>${esc(x.name)}</b><small style="display:block">${x.people.map(esc).join(', ')}</small>`,`<span><button type="button" class="link" data-team="${x.id}">Edit</button></span>`)).join('')}
+  <div class="actions"><button type="button" class="ghost" data-team="new">New team</button></div>
   <h2>This trip</h2>
   <div class="split"><div><label for="tname">Trip name</label><input id="tname" value="${esc(t.name)}"></div><div><label for="tcur">Currency symbol</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div></div>
   <div class="actions"><button type="button" id="newTrip" class="ghost">Start a new trip</button><button type="button" id="delTrip" class="danger">Delete this trip</button></div>
@@ -530,7 +554,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,[data-theme-set],summary');
+  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-theme-set],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -547,6 +571,8 @@ document.addEventListener('click',ev=>{
   else if(ds.delp!==undefined){const s=snapshot();const p=t.people.splice(+ds.delp,1)[0];commit(p+' removed.',s)}
   else if(el.id==='partBtn')partPayment();
   else if(el.id==='imgBtn')shareImage();
+  else if(el.id==='saveTeam'){const tm=store.teams.find(x=>x.id===t.team);if(tm){tm.people=[...t.people];commit('Team updated.')}else editTeam(null,[...t.people])}
+  else if(ds.team)editTeam(ds.team==='new'?null:store.teams.find(x=>x.id===ds.team));
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
   else if(el.id==='newTrip')newTrip();
@@ -570,6 +596,7 @@ document.addEventListener('change',ev=>{
   const el=ev.target,t=T();
   if(el.dataset.paid){const e=t.expenses.find(x=>x.id===el.dataset.paid),p=el.dataset.p&&(()=>{const d=document.createElement('div');d.innerHTML=el.dataset.p;return d.textContent})();
     ui.open=e.id;e.paid=(e.paid||[]).filter(x=>x!==p);if(el.checked)e.paid.push(p);commit(el.checked?p+' paid back.':'Updated.')}
+  if(el.id==='loadTeam'&&el.value){const tm=store.teams.find(x=>x.id===el.value);const add=tm.people.filter(p=>!t.people.some(q=>q.toLowerCase()===p.toLowerCase()));t.people.push(...add);t.team=tm.id;commit(add.length?`Added ${add.length} from ${tm.name}.`:'Everyone is already here.')}
   if(el.id==='me'){ui.me=el.value;saveUi();render()}
   if(el.id==='tname'){t.name=el.value.trim()||'My trip';commit('Saved.')}
   if(el.id==='tcur'){t.cur=el.value.trim()||'₹';commit('Saved.')}
@@ -581,8 +608,18 @@ document.addEventListener('submit',ev=>{
     if(!n)return;if(t.people.some(p=>p.toLowerCase()===n.toLowerCase()))return toast(n+' is already on this trip.');
     t.people.push(n);commit(n+' added.');setTimeout(()=>$('pname')&&$('pname').focus(),0)}
 });
-function newTrip(){ask('New trip',`<label for="nt">Trip name</label><input id="nt" placeholder="Goa, December"><label class="chk"><input type="checkbox" id="ntp" checked>Same people as ${esc(T().name)}</label>`,'Create trip',()=>{
-  const n=$('nt').value.trim();if(!n)return 'Give the trip a name.';const t=blankTrip(n);if($('ntp').checked)t.people=[...T().people];t.cur=T().cur;
+function editTeam(tm,preset){
+  ask(tm?'Edit '+tm.name:'New team',`<label for="tmn">Team name</label><input id="tmn" value="${esc(tm?tm.name:'')}" placeholder="College gang"><label for="tmp">Members, one per line</label><textarea id="tmp" style="font:16px/1.5 Inter,sans-serif">${esc((tm?tm.people:preset||[]).join('\n'))}</textarea>${tm?`<div class="actions"><button type="button" class="danger" id="tmdel">Delete team</button></div>`:''}`,tm?'Save team':'Create team',()=>{
+    const name=$('tmn').value.trim(),ppl=[...new Set($('tmp').value.split('\n').map(x=>x.trim()).filter(Boolean))];
+    if(!name)return 'Give the team a name.';if(ppl.length<2)return 'Add at least two people.';
+    if(tm){tm.name=name;tm.people=ppl}else{const n={id:uid(),name,people:ppl};store.teams.push(n);if(preset)T().team=n.id}
+    commit(tm?'Team saved.':'Team created.');
+  });
+  const d=$('tmdel');if(d)d.onclick=ev=>{ev.preventDefault();const s0=snapshot();store.teams=store.teams.filter(x=>x!==tm);$('dlg').close();commit('Team deleted.',s0)};
+}
+function newTrip(){ask('New trip',`<label for="nt">Trip name</label><input id="nt" placeholder="Goa, December"><label for="ntt">Who's going?</label><select id="ntt">${store.teams.map(x=>`<option value="${x.id}">Team: ${esc(x.name)} (${x.people.length})</option>`).join('')}<option value="same">Same people as ${esc(T().name)}</option><option value="none">I'll add people</option></select><small>You can add or remove people for this trip afterwards.</small>`,'Create trip',()=>{
+  const n=$('nt').value.trim();if(!n)return 'Give the trip a name.';const t=blankTrip(n);const w=$('ntt').value,tm=store.teams.find(x=>x.id===w);
+  if(tm){t.people=[...tm.people];t.team=tm.id}else if(w==='same')t.people=[...T().people];t.cur=T().cur;
   store.trips.push(t);store.cur=t.id;tab=t.people.length>1?'expenses':'people';location.hash=tab;commit('Trip created.')})}
 $('fab').onclick=()=>openExpense();
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h in TABS){tab=h;render();scrollTo(0,0)}});
@@ -622,7 +659,7 @@ async function shareImage(){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   ask('Summary image',`<p class="mute">Long-press or right-click the image to save or copy it, then send it to your group.</p><img src="${c.toDataURL('image/png')}" alt="Trip summary" style="width:100%;border-radius:12px;border:1px solid var(--line)">`,'Done',()=>null);
 }
-window.tripTest={drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 }
 </script>
