@@ -157,7 +157,7 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
 @media(min-width:900px){.mob{display:none}}@media(max-width:899px){.deskonly{display:none}}
-.backrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.backrow .bdg{display:flex;gap:6px}.backrow .bdg:empty{display:none}#tripPick{padding-left:0!important;margin-left:-4px!important;text-indent:0;border-left:0!important}.tpg{max-width:640px}.bgrid>a{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;box-sizing:border-box}.swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center;margin-bottom:12px}.hero-card h2{line-height:1.2}.hero-card small{line-height:1.4}.tripsel h1,.tripsel select{margin-left:0;padding-left:0}.tpg .card{margin:0 0 14px}.tpg h3{margin:0 0 6px}.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bgrid>button{width:100%;margin:0}.bgrid label{margin-top:0}
+.backrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.backrow .bdg{display:flex;gap:6px}.backrow .bdg:empty{display:none}#tripPick{padding-left:0!important;margin-left:-4px!important;text-indent:0;border-left:0!important}.wn{padding-left:20px;margin:6px 0 12px}.wn li{margin:6px 0}.tpg{max-width:640px}.bgrid>a{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;box-sizing:border-box}.swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center;margin-bottom:12px}.hero-card h2{line-height:1.2}.hero-card small{line-height:1.4}.tripsel h1,.tripsel select{margin-left:0;padding-left:0}.tpg .card{margin:0 0 14px}.tpg h3{margin:0 0 6px}.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bgrid>button{width:100%;margin:0}.bgrid label{margin-top:0}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}.sm{min-height:36px;padding:6px 14px}
 #liveDot,#roleBadge{white-space:nowrap;flex:none}.tripsel{flex-wrap:nowrap;min-width:0}.tripsel select{flex:1;min-width:0;max-width:none!important}
 .rc{font:700 3rem 'Space Grotesk',Inter,sans-serif;letter-spacing:4px;margin:4px 0}
@@ -620,7 +620,7 @@ trip(){
 settings(){
   return `<div style="max-width:640px"><h2>Profile</h2><div class="hero-card" style="margin-top:0">${store.me.name?av(store.me.name,'av big-av'):''}<div style="flex:1"><b>${esc(store.me.name||'Not set up')}</b><small style="display:block">${store.me.upi?'UPI: '+esc(store.me.upi):'No UPI ID yet'}</small></div><button type="button" class="ghost" id="profBtn">Edit</button></div>
   <h2>Help</h2>
-  <div class="bgrid" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">What's new</a></div>
+  <div class="bgrid" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/guide.html" target="_blank" rel="noopener">How to use</a><button type="button" class="ghostbtn" onclick="showWhatsNew()">What's new</button></div>
   <p class="mute">PitchIn version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
   ${PRO.contact?`<h2>PitchIn Pro</h2>
   <div class="hero-card" style="margin-top:0"><div style="flex:1"><b>${isPro()?'Pro unlocked ✓':'Get PitchIn Pro'}</b><small style="display:block">${isPro()?'Thanks for supporting PitchIn.':'Excel export, payment reminders, Wrapped themes. ₹'+PRO.price+' once.'}</small></div><button type="button" class="${isPro()?'ghost':''}" id="proBtn">${isPro()?'Details':'See Pro'}</button></div>`:''}
@@ -665,7 +665,7 @@ function render(){
   $('nav').innerHTML=Object.entries(inTrip?TTABS:GTABS).map(([k,v])=>`<a href="#${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg><span>${v}</span></a>`).join('');
   document.body.classList.toggle('on-home',!(tab in TTABS));
   const lastBk=store.lastBackup||0,hasData=store.trips.some(x=>x.expenses.length);
-  const banners=(ui.update&&native?`<div class="banner">Version ${esc(ui.update.version)} is out${ui.update.notes?': '+esc(ui.update.notes):''}. Your trips stay as they are. <a class="ghostbtn" href="${esc(ui.update.apk||'https://kailashamarnath.me/products/PitchIn/trip-splitter.apk')}">Download update</a></div>`:'')+
+  const banners=(ui.hot?`<div class="banner">PitchIn ${esc(ui.hot)} is ready. Your trips stay as they are. <button type="button" class="ghostbtn" onclick="location.reload()">Restart now</button></div>`:'')+(ui.update&&native?`<div class="banner">Version ${esc(ui.update.version)} is out${ui.update.notes?': '+esc(ui.update.notes):''}. Your trips stay as they are. <a class="ghostbtn" href="${esc(ui.update.apk||'https://kailashamarnath.me/products/PitchIn/trip-splitter.apk')}">Download update</a></div>`:'')+
     (tab==='home'&&hasData&&Date.now()-lastBk>7*864e5?`<div class="banner">Your trips live only on this device. Clearing the app's data or uninstalling deletes them. <button type="button" class="ghostbtn" id="bkNow">Back up now</button></div>`:'');
   $('view').innerHTML=banners+V[tab]();
   $('fab').hidden=!(tab==='expenses'||tab==='balances')||t.people.length<2||!canAdd();
@@ -1028,12 +1028,17 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.13';
+const APP_VERSION='2.2.0';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
-    if(v.version&&vcmp(v.version,APP_VERSION)>0){ui.update=v;render()}}catch(e){}
+    if(v.version&&vcmp(v.version,APP_VERSION)>0){const A=window.Android;let hot=false;try{hot=!!(A&&A.hotSupported&&A.hotSupported())&&(!v.minApk||vcmp(A.apkVersion(),v.minApk)>=0)}catch(e){}
+      if(hot){A.hotUpdate()}else{ui.update=v;render()}}}catch(e){}
 }
+window.onHotReady=v=>{ui.hot=v;render()};
+const WHATSNEW=[['2.1','Invite tickets with your avatar waving from the tear line','Long trip descriptions wrap neatly on tickets','Tidier Trip page, Settings and People screens','The Android app now updates itself, no more downloads','Short room codes and safer payments with confirmations']];
+function showWhatsNew(){ask('What\u2019s new in '+APP_VERSION,`<ul class="wn">${WHATSNEW[0].slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="margin-bottom:0"><a href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">See all versions</a></p>`,'Nice',()=>0)}
+setTimeout(()=>{const sv=store.seenVer;if(sv!==APP_VERSION){store.seenVer=APP_VERSION;persist();if(sv&&vcmp(APP_VERSION,sv)>0)showWhatsNew()}},1500);
 const APP_URL='https://kailashamarnath.me/products/PitchIn/app/';
 function tripPayload(t){return {t:{ids:t.ids,id:t.id,name:t.name,cur:t.cur,people:t.people,expenses:t.expenses,payments:t.payments,roles:t.roles,host:t.host,del:t.del,budget:t.budget||0,u:t.u||Date.now()},upi:Object.fromEntries(t.people.filter(upiOf).map(p=>[p,upiOf(p)])),avs:Object.assign({},store.avs||{},store.me.name&&store.me.char?{[store.me.name]:store.me.char}:{}),from:store.me.name||'',room:t.room}}
 const RC_AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789X';
