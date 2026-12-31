@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versions · PitchIn</title>
+<meta name="description" content="The team travel app for splitting trip money. Log expenses day by day, scan bills and split them by dish, share the trip by QR, and settle up with UPI. Free, offline, no account.">
+<meta property="og:title" content="PitchIn: the group chat for trip money">
+<meta property="og:description" content="Log expenses, scan bills, split by dish, share by QR and settle with UPI. Web and Android.">
+<meta property="og:url" content="https://kailashamarnath.me/products/PitchIn/">
+<meta property="og:image" content="https://kailashamarnath.me/products/PitchIn/img/home.jpg">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--mint:#b8f5d0;--ink:#0a0a0a;--mute:#555;--card:#f4f4f4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.08}
+a{color:inherit}
+.wrap{max-width:1180px;margin:auto;padding:0 20px}
+header{background:var(--mint);position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;padding-top:20px;gap:16px}
+.top a{text-decoration:none;font-weight:600}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.15rem "Space Grotesk",sans-serif}
+.brand img{width:36px;height:36px;border-radius:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;padding:48px 20px 0}
+h1{font-size:clamp(2.6rem,6.4vw,4.4rem)}
+.lead{font-size:1.2rem;max-width:30em;margin:18px 0 28px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:14px 24px;border-radius:14px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600}
+.btn.alt{background:#fff;color:var(--ink)}
+.note{margin-top:14px;font-size:14px;opacity:.75}
+.fan{position:relative;height:560px}
+.fan img{position:absolute;width:250px;border-radius:30px;border:8px solid var(--ink);box-shadow:0 30px 60px rgba(0,0,0,.25);background:#fff}
+.fan img:nth-child(1){left:2%;top:90px;transform:rotate(-8deg)}
+.fan img:nth-child(2){left:30%;top:20px;z-index:2}
+.fan img:nth-child(3){right:0;top:100px;transform:rotate(8deg)}
+.strip{background:var(--ink);color:#fff;padding:18px 0;font:600 15px Inter,sans-serif}
+.strip .wrap{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+section{padding:80px 0}
+.sec-h{max-width:640px}
+.sec-h h2{font-size:clamp(2rem,4vw,2.8rem)}
+.sec-h p{color:var(--mute);font-size:1.1rem}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
+.step{background:var(--card);border-radius:22px;padding:26px}
+.step b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--mint);font:700 20px "Space Grotesk",sans-serif;margin-bottom:14px}
+.step h3{font-size:1.25rem;margin-bottom:6px}.step p{margin:0;color:var(--mute)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:40px 0}
+.feat.rev .shot{order:2}
+.shot{justify-self:center;width:min(300px,80vw);border-radius:34px;border:9px solid var(--ink);overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.18)}
+.shot img{display:block;width:100%}
+.feat h3{font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:12px}
+.feat ul{padding-left:1.1em;color:var(--mute)}.feat li{margin:6px 0}
+.tag{display:inline-block;background:var(--mint);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:32px}
+.f{background:var(--card);border-radius:20px;padding:22px}
+.f h3{font-size:1.1rem;margin-bottom:6px}.f p{margin:0;color:var(--mute);font-size:15.5px}
+.cta{background:var(--mint);border-radius:32px;padding:56px 32px;text-align:center}
+.cta h2{font-size:clamp(2rem,4.5vw,3rem);margin-bottom:12px}
+.cta .btns{justify-content:center;margin-top:24px}
+details{border-bottom:1px solid #e5e5e5;padding:16px 0}
+summary{cursor:pointer;font-weight:600;font-size:1.05rem}
+details p{color:var(--mute);margin:10px 0 0}
+footer{padding:40px 0 56px;color:var(--mute)}
+@media(max-width:860px){.hero,.feat{grid-template-columns:1fr}.feat.rev .shot{order:0}.fan{height:420px}.fan img{width:190px}.steps{grid-template-columns:1fr}section{padding:56px 0}}
+@media(max-width:480px){.fan{height:360px}.fan img{width:160px;border-width:6px;border-radius:22px}}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px}
+.tabs a.on{background:var(--ink);color:#fff}
+.doc{max-width:800px;padding:40px 20px 80px}
+.doc h2{font-size:1.7rem;margin:44px 0 10px}.doc h3{font-size:1.15rem;margin:22px 0 6px}
+.doc p,.doc li{color:#333}.doc ol,.doc ul{padding-left:1.2em}.doc li{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.toc a{background:var(--card);padding:6px 12px;border-radius:999px;text-decoration:none;font-size:14px}
+.ver{border-left:4px solid var(--mint);padding:4px 0 4px 18px;margin:28px 0}
+.ver h3{margin:0 0 4px;font-size:1.3rem}.ver .d{color:var(--mute);font-size:14px}
+.tip{background:var(--mint);border-radius:14px;padding:12px 16px;margin:14px 0}
+</style>
+</head>
+<body>
+<header style="padding-bottom:18px"><div class="wrap top"><a class="brand" href="./" style="text-decoration:none"><img src="icon-192.png" alt="">PitchIn</a><nav class="tabs"><a href="./" class="">Overview</a><a href="guide.html" class="">How to use</a><a href="versions.html" class="on">Versions</a></nav></div></header><main class="wrap doc"><h1 style="font-size:clamp(2.2rem,5vw,3.2rem)">Versions</h1><p>What changed in each release. The Android app tells you when a new version is out, and updating keeps your trips.</p><div class="ver"><h3>Version 1.9.2</h3><div class="d">31 Dec 2026</div><ul><li>New web address: kailashamarnath.me/products/PitchIn (old links still work)</li><li>Stylish new product page</li></ul></div><div class="ver"><h3>Version 1.9.1</h3><div class="d">31 Dec 2026</div><ul><li>Fixed hard-to-read text on profile and option buttons</li><li>Bolder look like the website: colour gradient trip header and profile card, bigger totals, icon tiles</li></ul></div><div class="ver"><h3>Version 1.9</h3><div class="d">31 Dec 2026</div><ul><li>Android app now targets Android 15 (no more "built for an older version" warning)</li><li>Latest Android privacy rules: location tracking declared as a location service, notification permission asked on Android 13+</li><li>Tighter security: no plain-HTTP traffic, no file or content access from the app's web view, Safe Browsing on, only the app's own pages can load inside it</li></ul></div><div class="ver"><h3>Version 1.8.2</h3><div class="d">31 Dec 2026</div><ul><li>New logo: a rupee coin passing money along</li></ul></div><div class="ver"><h3>Version 1.8</h3><div class="d">31 Dec 2026</div><ul><li>Theme colours in Settings → Appearance: pick the background gradient (Mint, Peach, Lavender, Sky, Coral, Lemon, Ocean, Rose)</li></ul></div><div class="ver"><h3>Version 1.7.1</h3><div class="d">31 Dec 2026</div><ul><li>New logo</li><li>Calmer, less colourful background</li></ul></div><div class="ver"><h3>Version 1.7</h3><div class="d">31 Dec 2026</div><ul><li>New name: Trip splitter is now <b>PitchIn</b>, "Split group expenses fairly"</li><li>Your trips and data carry over untouched</li></ul></div><div class="ver"><h3>Version 1.6</h3><div class="d">31 Dec 2026</div><ul><li>New glass look: frosted cards, header and navigation over soft colour light</li><li>New logo</li><li>How to use and What's new links in Settings</li></ul></div><div class="ver"><h3>Version 1.5</h3><div class="d">31 Dec 2026</div><ul><li>New layout: Home, Trips, Teams and Settings, with each trip opening its own Expenses, Balances, Settle up, People and Trip sections</li><li>Trip cards with dates, a spending colour bar, people, distance, your share and balance</li><li>Fresher look: gradient header, lifted cards, clearer tabs</li></ul></div><div class="ver"><h3>Version 1.4</h3><div class="d">31 Dec 2026</div><ul><li>Personal QR code and 6-character ID for every user</li><li>Host can scan a friend's QR to add and link them; they're matched automatically on joining</li><li>"I'm not on the list" option when joining</li><li>Update alerts in the Android app (updates keep your data)</li><li>Data-safety warnings and weekly backup reminder</li></ul></div><div class="ver"><h3>Version 1.3</h3><div class="d">31 Dec 2026</div><ul><li>Members can add and edit their own expenses; host and co-hosts edit all</li><li>Roles: host, co-host, member, viewer</li><li>Team stats: totals, per-trip spend, categories, who paid most</li><li>Redrawn characters with shading and detail</li></ul></div><div class="ver"><h3>Version 1.2</h3><div class="d">31 Dec 2026</div><ul><li>Build your own character or use a photo; bio, home city and app colour themes</li><li>Background GPS distance tracking in the Android app</li><li>Route-based distance from the places you visit</li><li>Pay &amp; log asks which trip to log to</li></ul></div><div class="ver"><h3>Version 1.1</h3><div class="d">31 Dec 2026</div><ul><li>Home screen with profile and quick actions</li><li>Share trips by QR, code or link; merge updates both ways</li><li>Host and co-host roles; "I paid" claims the host confirms</li><li>Pay &amp; log with shop UPI QR codes</li><li>Spending stats by month, year, category, trip and team</li><li>Distance tracker</li></ul></div><div class="ver"><h3>Version 1.0</h3><div class="d">31 Dec 2026</div><ul><li>First release: trips, people, daily expenses, equal and exact splits</li><li>Who pays whom, Mark paid, paid-back ticks, part payments</li><li>Bill scanning with split by item, categories, budget</li><li>Pay by UPI, saved teams, show-the-maths check</li><li>Summary image, backups, light and dark mode, Android app</li></ul></div></main><footer class="wrap">Made by <a href="/">Kailash Amarnath</a></footer>
+</body>
+</html>
