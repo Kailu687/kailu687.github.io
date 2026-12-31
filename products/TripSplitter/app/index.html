@@ -288,9 +288,11 @@ function checks(t=T()){
   const n=net(t),tot=sum(t.expenses.map(e=>e.amount)),sh=sum(t.people.map(p=>shareOf(p,t)));
   return{zero:sum(Object.values(n))===0,shares:sh===tot,tot,sh,debt:sum(pairDebts(t).map(x=>x.amount)),pos:sum(Object.values(n).filter(v=>v>0))};
 }
-const myRole=(t=T())=>t.host===store.device?'host':(t.roles[t.mine]||'viewer');
-const canEdit=(t=T())=>myRole(t)!=='viewer';
-const ROLE={host:'Host',cohost:'Co-host',viewer:'Viewer'};
+const myRole=(t=T())=>t.host===store.device?'host':(t.roles[t.mine]||'member');
+const canAdd=(t=T())=>myRole(t)!=='viewer';
+const canTouch=(e,t=T())=>canEdit(t)||(canAdd(t)&&e&&e.by&&e.by===t.mine);
+const canEdit=(t=T())=>myRole(t)==='host'||myRole(t)==='cohost';
+const ROLE={host:'Host',cohost:'Co-host',member:'Member',viewer:'Viewer'};
 const debts=()=>ui.simple?simpleDebts():pairDebts();
 const paidBy=(p,t=T())=>sum(t.expenses.filter(e=>e.payer===p).map(e=>e.amount));
 const shareOf=(p,t=T())=>sum(t.expenses.map(e=>share(e,p)));
@@ -319,10 +321,27 @@ $('toastUndo').onclick=()=>{if(undoState){store=JSON.parse(undoState);undoState=
 /* ---------- views ---------- */
 const COLS=['#b8f5d0','#ffd6a5','#cdb4ff','#a0e7ff','#ffadad','#fdffb6','#bde0fe','#ffc6ff','#caffbf','#e4c1f9'];
 const SKIN=['#f9d7b5','#e8b48a','#c68b5e','#8d5a3b'],HAIRC=['#1b1b1b','#5a3a22','#a0522d','#d9b26f','#8a8a8a','#6b4bd1'];
-function charSvg(c){c=c||{};const sk=SKIN[c.s||0],hc=HAIRC[c.c||0],h=c.h||0,a=c.a||0,bg=c.bg!==undefined?COLS[c.bg%COLS.length]:'#b8f5d0';
-  const hair=[`<path d="M18 30c0-12 8-18 14-18s14 6 14 18c-3-6-8-8-14-8s-11 2-14 8z" fill="${hc}"/>`,`<path d="M17 31c0-13 7-20 15-20s15 7 15 20v12c-3 0-4-3-4-8 0-7-4-12-11-12s-11 5-11 12c0 5-1 8-4 8z" fill="${hc}"/>`,`<circle cx="32" cy="12" r="6" fill="${hc}"/><path d="M18 30c0-11 7-16 14-16s14 5 14 16c-4-5-8-7-14-7s-10 2-14 7z" fill="${hc}"/>`,`<path d="M20 26c1-9 6-13 12-13s11 4 12 13c-3-3-7-4-12-4s-9 1-12 4z" fill="${hc}"/><path d="M22 18l3-6 4 5 3-6 3 6 4-5 3 6" fill="${hc}"/>`,''][h]||'';
-  const acc=[``,`<g fill="none" stroke="#111" stroke-width="2"><circle cx="26" cy="33" r="4.5"/><circle cx="38" cy="33" r="4.5"/><path d="M30.5 33h3"/></g>`,`<path d="M17 25c2-9 8-13 15-13s13 4 15 13z" fill="#e6261f"/><path d="M40 24h12c0 3-3 4-6 4h-7z" fill="#e6261f"/>`,`<g fill="#111"><rect x="20" y="29" width="10" height="7" rx="3"/><rect x="34" y="29" width="10" height="7" rx="3"/><path d="M30 31h4v2h-4z"/></g>`][a]||'';
-  return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="${bg}"/><path d="M14 64c2-11 9-16 18-16s16 5 18 16z" fill="${['#0a0a0a','#2f6fd1','#e6261f','#1d7a4a','#f2b705'][c.t||0]}"/><circle cx="32" cy="33" r="14" fill="${sk}"/>${hair}<circle cx="27" cy="34" r="1.6" fill="#111"/><circle cx="37" cy="34" r="1.6" fill="#111"/><path d="M28 40c2 2 6 2 8 0" stroke="#111" stroke-width="1.6" fill="none" stroke-linecap="round"/>${acc}</svg>`}
+function shade(h,k){const n=parseInt(h.slice(1),16),f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return '#'+[f(n>>16),f(n>>8&255),f(n&255)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function charSvg(c){c=c||{};const sk=SKIN[c.s||0],hc=HAIRC[c.c||0],h=c.h||0,a=c.a||0,bg=c.bg!==undefined?COLS[c.bg%COLS.length]:'#b8f5d0',top=['#1f2430','#2f6fd1','#e0483e','#1d7a4a','#f2b705'][c.t||0];
+  const hd=shade(hc,.75),skd=shade(sk,.86);
+  const back=[``,`<path d="M15 34c-1-14 6-24 17-24s18 10 17 24c0 8-1 16-4 22H19c-3-6-4-14-4-22z" fill="${hd}"/>`,`<circle cx="32" cy="9" r="6.5" fill="${hd}"/>`,``,``][h];
+  const front=[`<path d="M18.5 30c-.5-10 5.5-17 13.5-17s14 7 13.5 17c-2-5-6-7.5-9.5-8 1 2 .5 3.5-.5 4-2-3-6-4.5-10-4.5-3 1.5-5.5 4.5-7 8.5z" fill="${hc}"/>`,
+    `<path d="M18 33c-1-12 5-20 14-20s15 8 14 20c-2-6-6-9-10-10-3 3-8 5-14 5-2 1-3 3-4 5z" fill="${hc}"/>`,
+    `<path d="M18.5 29c0-9 6-15 13.5-15s13.5 6 13.5 15c-3-4-8-6-13.5-6s-10.5 2-13.5 6z" fill="${hc}"/><circle cx="32" cy="9" r="5.5" fill="${hc}"/>`,
+    `<path d="M18 29l1-7 3 3 1-8 4 5 3-8 3 7 4-6 2 8 3-3 1 9c-3-4-8-6-14-6s-10 2-13 6z" fill="${hc}"/>`,``][h];
+  const acc=[``,`<g fill="rgba(255,255,255,.25)" stroke="#1a1a1a" stroke-width="1.6"><rect x="21.5" y="29.5" width="9" height="7" rx="3"/><rect x="33.5" y="29.5" width="9" height="7" rx="3"/></g><path d="M30.5 32.5h3" stroke="#1a1a1a" stroke-width="1.6"/>`,
+    `<path d="M17 27c1-9 7-14 15-14s14 5 15 14c-5-2-10-3-15-3s-10 1-15 3z" fill="#e0483e"/><path d="M17 27c5-2 10-3 15-3s10 1 15 3l9 1c0 2-3 3-7 3-5-2-11-3-17-3s-10 1-15 2z" fill="#b8352d"/>`,
+    `<g fill="#151515"><path d="M20 30h11v3c0 3-2 5-5 5h-1c-3 0-5-2-5-5z"/><path d="M33 30h11v3c0 3-2 5-5 5h-1c-3 0-5-2-5-5z"/><rect x="30" y="30.5" width="4" height="1.6"/></g><path d="M22 31.5h3" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>`][a];
+  const eyes=a===3?'':`<ellipse cx="26.5" cy="33" rx="1.7" ry="2.1" fill="#1a1a1a"/><ellipse cx="37.5" cy="33" rx="1.7" ry="2.1" fill="#1a1a1a"/><circle cx="27.1" cy="32.3" r=".6" fill="#fff"/><circle cx="38.1" cy="32.3" r=".6" fill="#fff"/>`;
+  return `<svg viewBox="0 0 64 64" width="100%" height="100%"><defs><radialGradient id="g${c.bg||0}" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="64" height="64" fill="${bg}"/><rect width="64" height="64" fill="url(#g${c.bg||0})"/>${back}
+  <path d="M12 66c1-10 8-16 20-16s19 6 20 16z" fill="${top}"/><path d="M26 50l6 6 6-6" fill="none" stroke="${shade(top,.7)}" stroke-width="2"/>
+  <rect x="28" y="43" width="8" height="8" rx="3" fill="${skd}"/>
+  <ellipse cx="17.6" cy="34" rx="2.6" ry="3.4" fill="${skd}"/><ellipse cx="46.4" cy="34" rx="2.6" ry="3.4" fill="${skd}"/>
+  <ellipse cx="32" cy="32" rx="14" ry="15" fill="${sk}"/><path d="M19 37c2 7 7 10 13 10s11-3 13-10c-2 4-7 7-13 7s-11-3-13-7z" fill="${skd}" opacity=".6"/>
+  ${front}<path d="M23.5 28.8c1.6-1 3.6-1.1 5.2-.3M35.3 28.5c1.6-.8 3.6-.7 5.2.3" stroke="${hd}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  ${eyes}<path d="M31.4 34.5c-.6 2-.8 3.2.6 3.6" stroke="${shade(sk,.7)}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <circle cx="23.5" cy="38.5" r="2.4" fill="#ff7a7a" opacity=".28"/><circle cx="40.5" cy="38.5" r="2.4" fill="#ff7a7a" opacity=".28"/>
+  <path d="M27.8 40.6c2.4 2.6 6 2.6 8.4 0" stroke="#7a2e2e" stroke-width="1.7" fill="none" stroke-linecap="round"/>${acc}</svg>`}
 const meName=()=>store.me.name;
 const avatarOf=p=>{if(p&&meName()&&p.toLowerCase()===meName().toLowerCase()){if(store.me.photo)return {photo:store.me.photo};if(store.me.char)return {char:store.me.char}}const o=(store.avs||{})[p];return o?{char:o}:null};
 const av=(p,cls='av')=>{const A=avatarOf(p);if(A)return `<span class="${cls} pic" title="${esc(p)}">${A.photo?`<img src="${A.photo}" alt="">`:charSvg(A.char)}</span>`;const i=Math.max(0,T().people.indexOf(p));return `<span class="${cls}" style="background:${COLS[i%COLS.length]}" title="${esc(p)}">${esc((p.trim()[0]||'?').toUpperCase())}</span>`};
@@ -397,7 +416,7 @@ expenses(){
     const d=new Date(day+'T00:00');
     const label=isNaN(d)?esc(day):d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});
     return `<div class="day"><h3>${label}</h3><b>${money(sum(es.map(e=>e.amount)))}</b></div>`+
-      es.map(e=>`<div class="ex">${catIcon(catOf(e))}<div class="main"><div class="tap" data-edit="${e.id}" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.what)}</b><span class="amt">${money(e.amount)}</span></div><small style="display:block">${whoLine(e)}</small></div><div class="meta">${avs(e.for)}</div>${paidBox(e)}</div></div>`).join('');
+      es.map(e=>`<div class="ex">${catIcon(catOf(e))}<div class="main"><div class="tap" data-edit="${e.id}" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.what)}</b><span class="amt">${money(e.amount)}</span></div><small style="display:block">${whoLine(e)}${e.by&&e.by!==e.payer?` · added by ${esc(e.by)}`:''}</small></div><div class="meta">${avs(e.for)}</div>${paidBox(e)}</div></div>`).join('');
   }).join('');
   return `<div class="two"><section><div class="toolbar"><input id="q" type="search" placeholder="Search expenses" value="${esc(ui.q)}" aria-label="Search expenses"></div>${body||`<div class="empty">${q?'No expenses match.':'No expenses yet. Tap Add expense to log the first one.'}</div>`}</section><aside>${sidePanel()}</aside></div>`;
 },
@@ -432,7 +451,7 @@ people(){
   const t=T();
   return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2>${store.teams.length?`<div class="toolbar" style="margin-top:0;margin-bottom:8px"><select id="loadTeam" aria-label="Add a saved team"><option value="">Add everyone from a saved team…</option>${store.teams.map(x=>`<option value="${x.id}">${esc(x.name)} (${x.people.length})</option>`).join('')}</select></div>`:''}${store.me.name&&!t.people.some(p=>p.toLowerCase()===store.me.name.toLowerCase())&&canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="addMe">+ Add me (${esc(store.me.name)})</button></div>`:''}<form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
   ${t.people.map((p,i)=>{const used=t.expenses.some(e=>e.payer===p||e.for.includes(p))||t.payments.some(x=>x.from===p||x.to===p);
-    return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span>${t.host===store.device?`<button type="button" class="link" data-role="${i}" title="Tap to change">${p===t.mine?'Host (you)':ROLE[t.roles[p]||'viewer']}</button>`:''}<button type="button" class="link" data-upi="${i}">${upiOf(p)?'UPI ✓':'Add UPI'}</button><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}
+    return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span>${t.host===store.device?`<button type="button" class="link" data-role="${i}" title="Tap to change">${p===t.mine?'Host (you)':ROLE[t.roles[p]||'member']}</button>`:''}<button type="button" class="link" data-upi="${i}">${upiOf(p)?'UPI ✓':'Add UPI'}</button><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}
   ${t.people.length>1?`<div class="actions"><button type="button" class="ghost" id="saveTeam">${t.team&&store.teams.some(x=>x.id===t.team)?'Update team “'+esc(store.teams.find(x=>x.id===t.team).name)+'”':'Save these people as a team'}</button></div>`:''}</div>`;
 },
 trip(){
@@ -445,7 +464,7 @@ trip(){
   <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
   <h2>Saved teams</h2>
   <p class="mute">Save a group once and pick it when you start a trip.</p>
-  ${store.teams.map(x=>row(`<b>${esc(x.name)}</b><small style="display:block">${x.people.map(esc).join(', ')}</small>`,`<span><button type="button" class="link" data-team="${x.id}">Edit</button></span>`)).join('')}
+  ${store.teams.map(x=>row(`<b>${esc(x.name)}</b><small style="display:block">${x.people.map(esc).join(', ')}</small>`,`<span><button type="button" class="link" data-tstats="${x.id}">Stats</button><button type="button" class="link" data-team="${x.id}">Edit</button></span>`)).join('')}
   <div class="actions"><button type="button" class="ghost" data-team="new">New team</button></div>
   <h2>This trip</h2>
   <div class="split"><div><label for="tname">Trip name</label><input id="tname" value="${esc(t.name)}"></div><div><label for="tcur">Currency symbol</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div></div>
@@ -483,14 +502,14 @@ function render(){
   $('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg><span>${v}</span></a>`).join('');
   document.body.classList.toggle('on-home',tab==='home');
   $('view').innerHTML=V[tab]();
-  $('fab').hidden=!(tab==='expenses'||tab==='balances')||t.people.length<2||!canEdit();
+  $('fab').hidden=!(tab==='expenses'||tab==='balances')||t.people.length<2||!canAdd();
   document.body.classList.toggle('ro',!canEdit());
   $('roleBadge').textContent=t.host===store.device&&!Object.keys(t.roles).length?'':ROLE[myRole(t)];
 }
 
 /* ---------- expense editor ---------- */
 function openExpense(id){
-  if(!canEdit())return toast('Only the host and co-hosts can change expenses.');
+  {const t0=T(),e0=id?t0.expenses.find(x=>x.id===id):null;if(id?!canTouch(e0):!canAdd())return toast(id?'Only the host, co-hosts or whoever added it can change this expense.':'Viewers can\u2019t add expenses. Ask the host to make you a member.')}
   const t=T(),e=id?t.expenses.find(x=>x.id===id):null;
   const d=e?{...e}:{day:today(),what:'',amount:0,payer:ui.me&&t.people.includes(ui.me)?ui.me:t.people[0],for:[...t.people]};
   const exact=!!d.shares;
@@ -564,7 +583,7 @@ function openExpense(id){
     if(!(amount>0))return err('Enter an amount.');
     if(!day)return err('Pick a date.');
     const cs=f.querySelector('[name=xcat]:checked');
-    let rec={u:Date.now(),id:e?e.id:uid(),day,what,amount,payer,cat:cs?cs.value:guessCat(what)};
+    let rec={by:e?e.by:(t.mine||meName()||''),u:Date.now(),id:e?e.id:uid(),day,what,amount,payer,cat:cs?cs.value:guessCat(what)};
     if(state.items){
       const sh=Object.fromEntries(Object.entries(itemShares(amount)).filter(([p,v])=>v>0));
       if(!Object.keys(sh).length)return err('Tick who had the items.');
@@ -582,6 +601,7 @@ function openExpense(id){
     if(e)t.expenses[t.expenses.findIndex(x=>x.id===e.id)]=rec;else t.expenses.push(rec);
     $('dlg').close();commit(e?'Saved.':'Expense added.',e?s:null);
   };
+  if(!canEdit()&&t.mine&&t.people.includes(t.mine)){$('xpayer').value=t.mine;$('xpayer').disabled=true}
   $('dlg').showModal();
   if(!e)setTimeout(()=>$('xwhat').focus(),50);
 }
@@ -679,7 +699,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],summary');
+  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-tstats],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -698,7 +718,7 @@ document.addEventListener('click',ev=>{
   else if(el.id==='imgBtn')shareImage();
   else if(ds.confirm){const p=t.payments.find(x=>x.id===ds.confirm);if(p){p.claim=false;p.u=Date.now();commit('Payment confirmed.')}}
   else if(ds.trip){store.cur=ds.trip;persist();location.hash='expenses'}
-  else if(ds.role!==undefined){const p=t.people[ds.role];const r=t.roles[p]||'viewer';t.roles[p]=r==='cohost'?'viewer':'cohost';commit(p+(t.roles[p]==='cohost'?' is now a co-host.':' is now a viewer.'))}
+  else if(ds.role!==undefined){const p=t.people[ds.role];const r=t.roles[p]||'member',nx={member:'cohost',cohost:'viewer',viewer:'member'}[r];t.roles[p]=nx;commit(p+' is now a '+ROLE[nx].toLowerCase()+'.')}
   else if(el.id==='profBtn')editProfile();
   else if(el.id==='joinBtn')joinTrip();
   else if(el.id==='shareQr')shareTrip();
@@ -710,6 +730,7 @@ document.addEventListener('click',ev=>{
   else if(el.id==='geoReset'){t.km=0;commit('Distance reset.')}
   else if(ds.upi!==undefined){const p=t.people[ds.upi];ask('UPI ID for '+p,`<p class="mute">Friends can then pay ${esc(p)} straight from Settle up with any UPI app.</p><label for="upiv">UPI ID</label><input id="upiv" value="${esc(upiOf(p))}" placeholder="name@okbank" autocomplete="off">`,'Save',()=>{const v=$('upiv').value.trim();if(v&&!/^[\w.-]+@[\w.-]+$/.test(v))return 'That doesn\u2019t look like a UPI ID (name@bank).';store.upi=store.upi||{};if(v)store.upi[p]=v;else delete store.upi[p];commit('Saved.')})}
   else if(el.id==='saveTeam'){const tm=store.teams.find(x=>x.id===t.team);if(tm){tm.people=[...t.people];commit('Team updated.')}else editTeam(null,[...t.people])}
+  else if(ds.tstats)teamStats(store.teams.find(x=>x.id===ds.tstats));
   else if(ds.team)editTeam(ds.team==='new'?null:store.teams.find(x=>x.id===ds.team));
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
@@ -802,7 +823,7 @@ async function shareTrip(){
   try{await loadLib('lib/qrcode.js');if(code.length<2800){const q=qrcode(0,'L');q.addData(code);q.make();qr=q.createSvgTag({cellSize:4,margin:4,scalable:true})}}catch(e){}
   const link=APP_URL+'#j='+code;
   ask('Share '+t.name,`${qr?`<div class="qrbox">${qr}</div><p class="mute" style="text-align:center">Friends open Trip splitter → Home → Join a trip, and scan this.</p>`:`<p class="mute">This trip is too big for one QR code. Send the link or code instead.</p>`}
-  <div class="actions"><button type="button" class="ghost" id="cpLink">Copy link</button><button type="button" class="ghost" id="cpCode">Copy code</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div><small>${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy, including payments you marked, back to the host.':'Everyone you share with joins as a viewer unless you make them co-host in People.'}</small>`,'Done',()=>null);
+  <div class="actions"><button type="button" class="ghost" id="cpLink">Copy link</button><button type="button" class="ghost" id="cpCode">Copy code</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div><small>${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy, including payments you marked, back to the host.':'Friends join as members: they can add and edit their own expenses. Change roles in People.'}</small>`,'Done',()=>null);
   const cp=async(v,m)=>{try{await navigator.clipboard.writeText(v);toast(m)}catch(e){copyOrShare(v,'Copy this')}};
   $('cpLink').onclick=ev=>{ev.preventDefault();cp(link,'Link copied.')};$('cpCode').onclick=ev=>{ev.preventDefault();cp(code,'Code copied.')};
   if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share('Join "'+t.name+'" on Trip splitter: '+link,'Join trip','')};
@@ -852,12 +873,12 @@ function payAndLog(pre){
     let pa='',pn='',am='';
     try{const u=new URL(txt.replace(/^upi:\/\//i,'https://x/'));pa=u.searchParams.get('pa')||'';pn=u.searchParams.get('pn')||'';am=u.searchParams.get('am')||''}catch(e){}
     if(!pa)return toast('That isn\u2019t a UPI QR.');
-    const ready=store.trips.filter(x=>x.people.length>1&&canEdit(x));
+    const ready=store.trips.filter(x=>x.people.length>1&&canAdd(x));
     if(!ready.length){location.hash='people';return toast('Add people to a trip first.')}
     if(ready.length>1&&!go.chosen){return ask('Log to which trip?',`<div class="trips">${ready.map(x=>`<button type="button" class="trip-card" data-plt="${x.id}"><b>${esc(x.name)}</b><span class="mute">${x.people.length} people</span></button>`).join('')}</div>`,'Cancel',()=>null),$('dlgForm').addEventListener('click',ev=>{const b=ev.target.closest('[data-plt]');if(!b)return;ev.preventDefault();store.cur=b.dataset.plt;persist();$('dlg').close();go.chosen=true;setTimeout(()=>{go(txt);go.chosen=false;render()},60)})}
     if(ready.length===1)store.cur=ready[0].id;
     const t=T();
-    if(!canEdit())return toast('Only the host and co-hosts can add expenses.');
+    if(!canAdd())return toast('Viewers can\u2019t add expenses.');
     openExpense();$('xwhat').value=pn||pa;$('xwhat').dispatchEvent(new Event('input',{bubbles:true}));if(am)$('xamt').value=am;
     if(t.mine&&t.people.includes(t.mine))$('xpayer').value=t.mine;
     const box=document.createElement('div');box.className='scan';box.innerHTML=`<a class="ghostbtn" id="upiGo" href="#">Pay ${esc(pn||pa)} by UPI</a><small>Logging to <b>${esc(t.name)}</b>. Pay first, then tap Add expense.</small>`;
@@ -893,6 +914,18 @@ function startGeo(){
   render();toast('Tracking distance while the app is open.');
 }
 function stopGeo(){if(nativeTrack()){syncTrack();window.Android.stopTracking();store.track.on=false;persist();return render()}if(geoWatch!==null)navigator.geolocation.clearWatch(geoWatch);geoWatch=null;render()}
+function teamStats(tm){
+  const trips=store.trips.filter(t=>t.team===tm.id||(tm.people.length&&tm.people.every(p=>t.people.includes(p))));
+  const all=trips.flatMap(t=>t.expenses.map(e=>({...e,trip:t.name,cur:t.cur})));const tot=sum(all.map(e=>e.amount));
+  const bars=(list,fmt)=>{const mx=Math.max(1,...list.map(x=>x[1]));return list.map(([k,v,c])=>`<div style="margin-top:8px"><div class="row" style="padding:0;border:0"><span>${fmt?fmt(k):esc(k)}</span><b>${money(v)}</b></div><div class="bar"><i style="width:${v/mx*100}%;${c?'background:'+c:''}"></i></div></div>`).join('')};
+  const byCat={};all.forEach(e=>{const k=catOf(e);byCat[k]=(byCat[k]||0)+e.amount});
+  const byP={};all.forEach(e=>{byP[e.payer]=(byP[e.payer]||0)+e.amount});
+  ask(tm.name,`<div class="split" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px"><div><small>Spent together</small><div class="tc-amt" style="font-size:1.3rem">${money(tot)}</div></div><div><small>Trips</small><div class="tc-amt" style="font-size:1.3rem">${trips.length}</div></div><div><small>Distance</small><div class="tc-amt" style="font-size:1.3rem">${Math.round(sum(trips.map(tripKm))).toLocaleString('en-IN')} km</div></div></div>
+  ${trips.length?`<h3 style="margin-top:18px">Each trip</h3>${bars(trips.map(t=>[t.name,sum(t.expenses.map(e=>e.amount))]))}
+  <h3 style="margin-top:18px">On what</h3>${bars(Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,CATS[k][1]]),k=>CATS[k][0])}
+  <h3 style="margin-top:18px">Who paid most</h3>${bars(Object.entries(byP).sort((a,b)=>b[1]-a[1]))}
+  ${trips.map(t=>{const c={};t.expenses.forEach(e=>{const k=catOf(e);c[k]=(c[k]||0)+e.amount});const tt=sum(Object.values(c));return tt?`<details><summary>${esc(t.name)}: ${money(tt,t)} ▾</summary><div class="stack">${Object.entries(c).map(([k,v])=>`<i style="width:${v/tt*100}%;background:${CATS[k][1]}"></i>`).join('')}</div><div class="legend">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span><i style="background:${CATS[k][1]}"></i>${CATS[k][0]} ${money(v,t)}</span>`).join('')}</div></details>`:''}).join('')}`:'<p class="mute">No trips with this team yet.</p>'}`,'Done',()=>null);
+}
 function editTeam(tm,preset){
   ask(tm?'Edit '+tm.name:'New team',`<label for="tmn">Team name</label><input id="tmn" value="${esc(tm?tm.name:'')}" placeholder="College gang"><label for="tmp">Members, one per line</label><textarea id="tmp" style="font:16px/1.5 Inter,sans-serif">${esc((tm?tm.people:preset||[]).join('\n'))}</textarea>${tm?`<div class="actions"><button type="button" class="danger" id="tmdel">Delete team</button></div>`:''}`,tm?'Save team':'Create team',()=>{
     const name=$('tmn').value.trim(),ppl=[...new Set($('tmp').value.split('\n').map(x=>x.trim()).filter(Boolean))];
@@ -944,7 +977,7 @@ async function shareImage(){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   ask('Summary image',`<p class="mute">Long-press or right-click the image to save or copy it, then send it to your group.</p><img src="${c.toDataURL('image/png')}" alt="Trip summary" style="width:100%;border-radius:12px;border:1px solid var(--line)">`,'Done',()=>null);
 }
-window.tripTest={routeKm,useCode,ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={charSvg,routeKm,useCode,ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 }
 </script>
