@@ -258,7 +258,7 @@ h2{letter-spacing:-.01em}
 <body>
 <header><div class="wrap">
   <div>
-    <h1 class="apptitle" title="Split group expenses fairly"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b8f5d0"/><circle cx="32" cy="32" r="17" fill="none" stroke="#0a0a0a" stroke-width="4.5"/><path d="M32 12v40" stroke="#b8f5d0" stroke-width="5"/><path d="M28 12v40M36 12v40" stroke="#0a0a0a" stroke-width="0"/><path d="M25 25h10M25 31h10M31 25c0 7-3 9-7 9l9 8" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 0)"/><path d="M39 26l5 6-5 6" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><span id="liveDot" class="badge" hidden></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
+    <h1 class="apptitle" title="Split group expenses fairly"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b8f5d0"/><circle cx="32" cy="32" r="17" fill="none" stroke="#0a0a0a" stroke-width="4.5"/><path d="M32 12v40" stroke="#b8f5d0" stroke-width="5"/><path d="M28 12v40M36 12v40" stroke="#0a0a0a" stroke-width="0"/><path d="M25 25h10M25 31h10M31 25c0 7-3 9-7 9l9 8" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 0)"/><path d="M39 26l5 6-5 6" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><span id="liveDot" class="badge" hidden></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select><button type="button" class="link" id="editTrip" aria-label="Edit trip name and description" style="color:inherit;padding:4px 6px;min-height:0">✎</button></div><div id="tripDesc" style="font-size:14px;opacity:.8;margin:-2px 0 6px" hidden></div>
     <div class="big" id="total">₹0</div>
     <small style="color:inherit;opacity:.75">spent on this trip</small><div class="budget" id="budget"></div>
   </div>
@@ -523,7 +523,7 @@ trips(){
   const cards=store.trips.slice().sort((a,b)=>(b.u||b.created||0)-(a.u||a.created||0)).map(x=>{const tot=sum(x.expenses.map(e=>e.amount)),mine=x.mine||(x.people.find(p=>me&&p.toLowerCase()===me.toLowerCase())||''),n=mine?net(x)[mine]||0:null,my=mine?sum(x.expenses.map(e=>share(e,mine))):0,days=[...new Set(x.expenses.map(e=>e.day))].sort(),km=tripKm(x);
     const cats={};x.expenses.forEach(e=>{const k=catOf(e);cats[k]=(cats[k]||0)+e.amount});
     return `<button type="button" class="trip-card lg" data-trip="${x.id}"><span class="tc-top"><b style="font-size:1.15rem">${esc(x.name)}</b><span style="display:flex;gap:6px;align-items:center"><span class="badge">${ROLE[myRole(x)]}</span><span class="link" role="button" tabindex="0" data-deltrip="${x.id}" aria-label="Delete ${esc(x.name)}" style="font-size:13px;padding:4px 6px">🗑</span></span></span>
-    <span class="mute" style="font-size:13px">${days.length?fmtDay(days[0])+(days.length>1?' – '+fmtDay(days[days.length-1]):''):'No expenses yet'}</span>
+    ${x.desc?`<span style="font-size:13px">${esc(x.desc)}</span>`:''}<span class="mute" style="font-size:13px">${days.length?fmtDay(days[0])+(days.length>1?' – '+fmtDay(days[days.length-1]):''):'No expenses yet'}</span>
     <span class="tc-amt">${money(tot,x)}</span>
     ${tot?`<span class="stack" style="width:100%;margin:4px 0">${Object.entries(cats).map(([k,v])=>`<i style="width:${v/tot*100}%;background:${CATS[k][1]}"></i>`).join('')}</span>`:''}
     <span class="tc-meta"><span>${avs(x.people)}</span>${km?`<span>${Math.round(km).toLocaleString('en-IN')} km</span>`:''}${mine?`<span>Your share ${money(my,x)}</span>`:''}</span>
@@ -652,6 +652,7 @@ const modeSeg=()=>`<div class="seg" style="margin-top:16px" role="group" aria-la
 function render(){
   const t=T();
   $('tripPick').innerHTML=store.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('')+'<option value="+">+ New trip…</option>';
+  $('editTrip').hidden=!canEdit(t);$('tripDesc').hidden=!t.desc;$('tripDesc').textContent=t.desc||'';
   $('total').textContent=money(sum(t.expenses.map(e=>e.amount)));
   const owed=debts(),open=sum(owed.map(x=>x.amount));
   const days=new Set(t.expenses.map(e=>e.day)).size;
@@ -865,7 +866,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-seenrev],#notMe,[data-deltrip],[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
+  const el=ev.target.closest('#editTrip,[data-seenrev],#notMe,[data-deltrip],[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -913,6 +914,7 @@ document.addEventListener('click',ev=>{
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
   else if(el.id==='newTrip')newTrip();
+  else if(el.id==='editTrip'){if(!canEdit(t))return toast('Only the host or co-hosts can edit the trip.');ask('Edit trip',`<label for="etn">Trip name</label><input id="etn" value="${esc(t.name)}" maxlength="60"><label for="etd">Description (optional)</label><textarea id="etd" maxlength="200" placeholder="VEDA 2026 conference, BITS Hyderabad" style="min-height:70px">${esc(t.desc||'')}</textarea>`,'Save',()=>{const n=$('etn').value.trim();if(!n)return 'Give the trip a name.';t.name=n;t.desc=$('etd').value.trim();commit('Trip updated.')})}
   else if(ds.seenrev){store.seenRev=store.seenRev||{};store.seenRev[ds.seenrev]=1;persist();render()}
   else if(el.id==='notMe'){ui.me='';saveUi();render()}
   else if(el.dataset.deltrip){const x=store.trips.find(y=>y.id===el.dataset.deltrip);if(!x)return;const host=myRole(x)==='host';
@@ -1024,7 +1026,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.4';
+const APP_VERSION='2.1.5';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1062,7 +1064,7 @@ function drawTicket(t,code,link){
   const days=[...new Set(t.expenses.map(e=>e.day))].sort();
   const cells=[['DATES',days.length?fmtDay(days[0])+(days.length>1?' \u2013 '+fmtDay(days[days.length-1]):''):'Upcoming'],['SQUAD',t.people.length+' people'],['INVITED BY',meOf(t)||store.me.name||'A friend']];
   const CW=[.42,.27,.31].map(k=>k*(TW-120)),CX=[0,CW[0],CW[0]+CW[1]];cells.forEach(([a,b],i)=>{const X=M+60+CX[i],cw=CW[i];x.globalAlpha=.65;x.font=F(700,26);x.fillStyle='#0a0a0a';x.fillText(a,X,CUT-190);x.globalAlpha=1;x.font=F(700,i?40:34);let bb=b;while(x.measureText(bb).width>cw-12&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb+='…';x.fillText(bb,X,CUT-135)});
-  x.font=F(500,30);x.globalAlpha=.75;x.fillText('Split the bills fairly. Everyone sees the same numbers.',M+60,CUT-60);x.globalAlpha=1;
+  x.font=F(500,30);x.globalAlpha=.75;{let d=t.desc||'Split the bills fairly. Everyone sees the same numbers.';while(x.measureText(d).width>TW-120&&d.length>4)d=d.slice(0,-2);if(d!==(t.desc||'Split the bills fairly. Everyone sees the same numbers.'))d+='…';x.fillText(d,M+60,CUT-60)};x.globalAlpha=1;
   x.fillStyle='#5c5c5c';x.font=F(700,28);x.textAlign='center';x.fillText('ROOM CODE',W/2,CUT+100);
   x.fillStyle='#0a0a0a';x.font=F(700,130);x.fillText(fmtRc(code),W/2,CUT+235);
   try{const q=qrcode(0,'M');q.addData(link);q.make();const n=q.getModuleCount(),S=300,cs=S/n,X0=W/2-S/2,Y0=CUT+275;x.fillStyle='#0a0a0a';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(X0+k*cs,Y0+r*cs,cs+.5,cs+.5)}catch(e){}
@@ -1098,7 +1100,7 @@ function mergeTrip(ex,inc,o){
     ex.expenses=mergeList(ex.expenses,inc.expenses,ex.del);
     ex.payments=mergeList(ex.payments,inc.payments,ex.del.filter(id=>!ex.payments.some(p=>p.id===id&&!p.claim)));
     const rl=new Map();[...(ex.revlog||[]),...(inc.revlog||[])].forEach(r=>rl.set(r.id,r));ex.revlog=[...rl.values()];
-    if(!iAmHost){ex.roles=inc.roles||ex.roles;ex.name=inc.name;ex.cur=inc.cur;ex.budget=inc.budget}
+    if(!iAmHost){ex.roles=inc.roles||ex.roles;ex.name=inc.name;ex.desc=inc.desc;ex.cur=inc.cur;ex.budget=inc.budget}
     if(o&&o.room&&!ex.room)ex.room=o.room;
     ex.u=Date.now();
 }
