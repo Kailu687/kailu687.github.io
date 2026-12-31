@@ -157,7 +157,7 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
 @media(min-width:900px){.mob{display:none}}@media(max-width:899px){.deskonly{display:none}}
-.backrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.backrow .bdg{display:flex;gap:6px}.backrow .bdg:empty{display:none}#tripPick{padding-left:0!important;margin-left:-4px!important;text-indent:0;border-left:0!important}.wn{padding-left:20px;margin:6px 0 12px}.wn li{margin:6px 0}.tpg{max-width:640px}.bgrid>a{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;box-sizing:border-box}.swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center;margin-bottom:12px}.hero-card h2{line-height:1.2}.hero-card small{line-height:1.4}.tripsel h1,.tripsel select{margin-left:0;padding-left:0}.tpg .card{margin:0 0 14px}.tpg h3{margin:0 0 6px}.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bgrid>button{width:100%;margin:0}.bgrid label{margin-top:0}
+body:not(.in-trip) .backrow,body:not(.in-trip) #tripDesc{display:none!important}.backrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.backrow .bdg{display:flex;gap:6px}.backrow .bdg:empty{display:none}#tripPick{padding-left:0!important;margin-left:-4px!important;text-indent:0;border-left:0!important}.wn{padding-left:20px;margin:6px 0 12px}.wn li{margin:6px 0}.tpg{max-width:640px}.bgrid>a{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;box-sizing:border-box}.swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center;margin-bottom:12px}.hero-card h2{line-height:1.2}.hero-card small{line-height:1.4}.tripsel h1,.tripsel select{margin-left:0;padding-left:0}.tpg .card{margin:0 0 14px}.tpg h3{margin:0 0 6px}.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bgrid>button{width:100%;margin:0}.bgrid label{margin-top:0}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}.sm{min-height:36px;padding:6px 14px}
 #liveDot,#roleBadge{white-space:nowrap;flex:none}.tripsel{flex-wrap:nowrap;min-width:0}.tripsel select{flex:1;min-width:0;max-width:none!important}
 .rc{font:700 3rem 'Space Grotesk',Inter,sans-serif;letter-spacing:4px;margin:4px 0}
@@ -1028,7 +1028,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.2.1';
+const APP_VERSION='2.2.2';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
