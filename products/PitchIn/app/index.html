@@ -227,12 +227,13 @@ body.in-trip header .big{font-size:clamp(2.6rem,10vw,3.6rem);letter-spacing:-.02
 h2{letter-spacing:-.01em}
 .quick button b{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 6px;border-radius:12px;background:color-mix(in srgb,var(--mint) 22%,transparent);font-size:20px}
 .empty{background:var(--glass);border:1px dashed var(--gline);border-radius:22px;padding:40px 20px;margin-top:20px}
+.live-on{color:#1d7a4a!important;background:rgba(255,255,255,.7)!important}.live-off,.live-err{opacity:.7}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div>
-    <h1 class="apptitle" title="Split group expenses fairly"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b8f5d0"/><circle cx="32" cy="32" r="17" fill="none" stroke="#0a0a0a" stroke-width="4.5"/><path d="M32 12v40" stroke="#b8f5d0" stroke-width="5"/><path d="M28 12v40M36 12v40" stroke="#0a0a0a" stroke-width="0"/><path d="M25 25h10M25 31h10M31 25c0 7-3 9-7 9l9 8" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 0)"/><path d="M39 26l5 6-5 6" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
+    <h1 class="apptitle" title="Split group expenses fairly"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b8f5d0"/><circle cx="32" cy="32" r="17" fill="none" stroke="#0a0a0a" stroke-width="4.5"/><path d="M32 12v40" stroke="#b8f5d0" stroke-width="5"/><path d="M28 12v40M36 12v40" stroke="#0a0a0a" stroke-width="0"/><path d="M25 25h10M25 31h10M31 25c0 7-3 9-7 9l9 8" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 0)"/><path d="M39 26l5 6-5 6" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><span id="liveDot" class="badge" hidden></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
     <div class="big" id="total">₹0</div>
     <small style="color:inherit;opacity:.75">spent on this trip</small><div class="budget" id="budget"></div>
   </div>
@@ -359,7 +360,7 @@ const saveUi=()=>{try{localStorage.setItem('tripsplit.ui',JSON.stringify({simple
 function commit(msg,undoable){
   if(undoable)undoState=undoable;
   const t0=T();if(t0)t0.u=Date.now();
-  persist();render();
+  persist();render();if(t0&&t0.room&&!syncQuiet)pushSoon(t0);
   if(!saveOk)msg='Could not save on this device. Make a backup in Trip & backup.';
   if(msg)toast(msg,!!undoable);
 }
@@ -585,6 +586,7 @@ function render(){
   $('view').innerHTML=banners+V[tab]();
   $('fab').hidden=!(tab==='expenses'||tab==='balances')||t.people.length<2||!canAdd();
   document.body.classList.toggle('ro',!canEdit());
+  {const ld=$('liveDot');if(ld){ld.hidden=!t.room;if(t.room){const st=liveState[t.id]||'off';ld.textContent=st==='on'?'● Live':st==='err'?'● Sync error':'○ Offline';ld.className='badge live-'+st}}}
   $('roleBadge').textContent=t.host===store.device&&!Object.keys(t.roles).length?'':ROLE[myRole(t)];
 }
 
@@ -902,39 +904,69 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.9.2';
+
+/* ---- live sync (end-to-end encrypted; the server only stores ciphertext) ---- */
+const SYNC_URL='https://pitchin-sync.pitchin-sync.workers.dev';
+let syncQuiet=false;const pushT={},socks={};
+const rid=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
+async function roomKey(r){return crypto.subtle.importKey('raw',ub64(r.k),'AES-GCM',false,['encrypt','decrypt'])}
+async function roomAuth(r){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(r.k+'|write|'+r.id));return b64u(new Uint8Array(h))}
+async function seal(r,o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await roomKey(r),new TextEncoder().encode(JSON.stringify(o)));return b64u(iv)+'.'+b64u(new Uint8Array(ct))}
+async function open_(r,d){const [iv,ct]=d.split('.');const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},await roomKey(r),ub64(ct));return JSON.parse(new TextDecoder().decode(pt))}
+function pushSoon(t){clearTimeout(pushT[t.id]);pushT[t.id]=setTimeout(()=>pushNow(t),700)}
+async function pushNow(t){if(!SYNC_URL||!t.room)return;try{const r=await fetch(SYNC_URL+'/r/'+t.room.id,{method:'PUT',headers:{'Content-Type':'application/json','X-Auth':await roomAuth(t.room)},body:JSON.stringify({data:await seal(t.room,tripPayload(t))})});if(r.ok){const j=await r.json();t.room.v=j.v;persist();setLive(t,'on')}else setLive(t,'err')}catch(e){setLive(t,'off')}}
+async function applyRemote(t,d,v){try{const o=await open_(t.room,d);if(v)t.room.v=v;const inc=normTrip(JSON.parse(JSON.stringify(o.t)));const before=JSON.stringify([t.expenses,t.payments,t.people]);mergeTrip(t,inc,o);store.avs=Object.assign(store.avs||{},Object.fromEntries(Object.entries(o.avs||{}).filter(([p])=>p!==store.me.name)));
+  const changed=before!==JSON.stringify([t.expenses,t.payments,t.people]);syncQuiet=true;persist();render();syncQuiet=false;setLive(t,'on');
+  if(changed&&o.from&&o.from!==store.me.name&&t.id===store.cur)toast('Updated by '+o.from+'.');
+  const mine=JSON.stringify(tripPayload(t).t.expenses)!==JSON.stringify(inc.expenses)||JSON.stringify(t.payments)!==JSON.stringify(inc.payments);if(mine)pushSoon(t)}catch(e){console.warn('sync apply',e)}}
+async function pullSync(t){if(!SYNC_URL||!t.room)return;try{const r=await fetch(SYNC_URL+'/r/'+t.room.id,{cache:'no-store'});const j=await r.json();if(j.data){if(j.v!==t.room.v)await applyRemote(t,j.data,j.v);else setLive(t,'on')}else pushNow(t)}catch(e){setLive(t,'off')}}
+function liveConnect(){if(!SYNC_URL)return;store.trips.filter(t=>t.room).forEach(t=>{if(socks[t.id]&&socks[t.id].readyState<2)return;try{const ws=new WebSocket(SYNC_URL.replace(/^http/,'ws')+'/r/'+t.room.id+'/ws');socks[t.id]=ws;
+  ws.onopen=()=>{setLive(t,'on');pullSync(t)};ws.onmessage=ev=>{if(ev.data==='pong')return;try{const j=JSON.parse(ev.data);if(j.v!==t.room.v)applyRemote(t,j.data,j.v)}catch(e){}};
+  ws.onclose=()=>{setLive(t,'off');setTimeout(liveConnect,4000)}}catch(e){}})}
+const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot');if(b&&t.id===store.cur){b.hidden=false;b.textContent=st==='on'?'● Live':st==='err'?'● Sync error':'○ Offline';b.className='badge live-'+st}}
+setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
+setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
+const APP_VERSION='2.0';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
 }
 const APP_URL='https://kailashamarnath.me/products/PitchIn/app/';
+function tripPayload(t){return {t:{ids:t.ids,id:t.id,name:t.name,cur:t.cur,people:t.people,expenses:t.expenses,payments:t.payments,roles:t.roles,host:t.host,del:t.del,budget:t.budget||0,u:t.u||Date.now()},upi:Object.fromEntries(t.people.filter(upiOf).map(p=>[p,upiOf(p)])),avs:Object.assign({},store.avs||{},store.me.name&&store.me.char?{[store.me.name]:store.me.char}:{}),from:store.me.name||'',room:t.room}}
 async function shareTrip(){
-  const t=T();const o={t:{ids:t.ids,id:t.id,name:t.name,cur:t.cur,people:t.people,expenses:t.expenses,payments:t.payments,roles:t.roles,host:t.host,del:t.del,budget:t.budget||0,u:t.u||Date.now()},upi:Object.fromEntries(t.people.filter(upiOf).map(p=>[p,upiOf(p)])),avs:Object.assign({},store.avs||{},store.me.name&&store.me.char?{[store.me.name]:store.me.char}:{}),from:store.me.name||''};
+  const t=T();if(SYNC_URL&&!t.room&&canEdit(t)){t.room={id:rid(16),k:rid(32)};persist();pushNow(t).then(liveConnect)}
+  const o=tripPayload(t);
   const code=await pack(o);let qr='';
   try{await loadLib('lib/qrcode.js');if(code.length<2800){const q=qrcode(0,'L');q.addData(code);q.make();qr=q.createSvgTag({cellSize:4,margin:4,scalable:true})}}catch(e){}
   const link=APP_URL+'#j='+code;
   ask('Share '+t.name,`${qr?`<div class="qrbox">${qr}</div><p class="mute" style="text-align:center">Friends open PitchIn → Home → Join a trip, and scan this.</p>`:`<p class="mute">This trip is too big for one QR code. Send the link or code instead.</p>`}
-  <div class="actions"><button type="button" class="ghost" id="cpLink">Copy link</button><button type="button" class="ghost" id="cpCode">Copy code</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div><small>${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy, including payments you marked, back to the host.':'Friends join as members: they can add and edit their own expenses. Change roles in People.'}</small>`,'Done',()=>null);
+  <div class="actions"><button type="button" class="ghost" id="cpLink">Copy link</button><button type="button" class="ghost" id="cpCode">Copy code</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div><small>${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy, including payments you marked, back to the host.':'Friends join as members: they can add and edit their own expenses. Change roles in People.'}${t.room?'<br><b>Live sync is on:</b> once friends join, everyone\u2019s changes show up automatically.':''}</small>`,'Done',()=>null);
   const cp=async(v,m)=>{try{await navigator.clipboard.writeText(v);toast(m)}catch(e){copyOrShare(v,'Copy this')}};
   $('cpLink').onclick=ev=>{ev.preventDefault();cp(link,'Link copied.')};$('cpCode').onclick=ev=>{ev.preventDefault();cp(code,'Code copied.')};
   if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share('Join "'+t.name+'" on PitchIn: '+link,'Join trip','')};
 }
 function mergeList(a,b,del){const m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);if(!o||(x.u||0)>(o.u||0))m.set(x.id,x)});return [...m.values()].filter(x=>!del.includes(x.id))}
+function mergeTrip(ex,inc,o){
+    const iAmHost=ex.host===store.device;
+    ex.del=[...new Set([...(ex.del||[]),...(inc.del||[])])];
+    ex.people=[...new Set([...ex.people,...inc.people])];ex.ids=Object.assign({},inc.ids||{},ex.ids||{});
+    ex.expenses=mergeList(ex.expenses,inc.expenses,ex.del);
+    ex.payments=mergeList(ex.payments,inc.payments,ex.del);
+    if(!iAmHost){ex.roles=inc.roles||ex.roles;ex.name=inc.name;ex.cur=inc.cur;ex.budget=inc.budget}
+    if(o&&o.room&&!ex.room)ex.room=o.room;
+    ex.u=Date.now();
+}
 function receive(o){
   const inc=normTrip(JSON.parse(JSON.stringify(o.t)));inc.roles=inc.roles||{};inc.del=inc.del||[];
   store.avs=store.avs||{};Object.entries(o.avs||{}).forEach(([p,v])=>{if(p!==store.me.name)store.avs[p]=v});store.upi=store.upi||{};Object.entries(o.upi||{}).forEach(([p,v])=>{if(!store.upi[p])store.upi[p]=v});
   const ex=store.trips.find(x=>x.id===inc.id);
   if(ex){
-    const iAmHost=ex.host===store.device;
-    ex.del=[...new Set([...ex.del,...inc.del])];
-    ex.people=[...new Set([...ex.people,...inc.people])];ex.ids=Object.assign({},inc.ids||{},ex.ids||{});
-    ex.expenses=mergeList(ex.expenses,inc.expenses,ex.del);
-    ex.payments=mergeList(ex.payments,inc.payments,ex.del);
-    if(!iAmHost){ex.roles=inc.roles;ex.name=inc.name;ex.cur=inc.cur;ex.budget=inc.budget}
-    ex.u=Date.now();store.cur=ex.id;commit('“'+ex.name+'” updated.');location.hash='expenses';return;
+    mergeTrip(ex,inc,o);store.cur=ex.id;commit('“'+ex.name+'” updated.');location.hash='expenses';return;
   }
+  if(o.room)inc.room=o.room;
   store.trips=store.trips.filter(x=>x.people.length||x.expenses.length);
-  inc.mine='';store.trips.push(inc);store.cur=inc.id;
+  inc.mine='';store.trips.push(inc);store.cur=inc.id;setTimeout(liveConnect,300);
   inc.ids=inc.ids||{};
   const me=store.me.name,byId=Object.keys(inc.ids).find(p=>inc.ids[p]===store.me.id),match=byId||inc.people.find(p=>me&&p.toLowerCase()===me.toLowerCase());
   if(match){inc.mine=match;inc.ids[match]=store.me.id;commit('Joined “'+inc.name+'” as '+match+'.');location.hash='expenses';return}
@@ -1092,7 +1124,7 @@ async function shareImage(){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   ask('Summary image',`<p class="mute">Long-press or right-click the image to save or copy it, then send it to your group.</p><img src="${c.toDataURL('image/png')}" alt="Trip summary" style="width:100%;border-radius:12px;border:1px solid var(--line)">`,'Done',()=>null);
 }
-window.tripTest={addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 setTimeout(checkUpdate,1500);
 }
