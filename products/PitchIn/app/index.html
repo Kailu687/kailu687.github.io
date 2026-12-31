@@ -157,6 +157,7 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
 @media(min-width:900px){.mob{display:none}}@media(max-width:899px){.deskonly{display:none}}
+.rc{font:700 3rem 'Space Grotesk',Inter,sans-serif;letter-spacing:4px;margin:4px 0}
 .sum2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.sum2>div{background:var(--card);border-radius:20px;padding:16px}.sum2 b{display:block;font:700 1.7rem 'Space Grotesk',Inter,sans-serif}
 .pr{background:var(--card);border-radius:16px;padding:9px 12px;margin:6px 0}.pr summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;cursor:pointer}.pr summary::-webkit-details-marker{display:none}.prl{display:flex;gap:10px;align-items:center}.pr .amt{font:700 1.25rem 'Space Grotesk',Inter,sans-serif}
 .how{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.hl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}.hl small{display:block;color:var(--mute)}.hl.tot{border:0;font-weight:700;padding-top:10px}
@@ -1023,7 +1024,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.1';
+const APP_VERSION='2.1.2';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1031,17 +1032,35 @@ async function checkUpdate(){
 }
 const APP_URL='https://kailashamarnath.me/products/PitchIn/app/';
 function tripPayload(t){return {t:{ids:t.ids,id:t.id,name:t.name,cur:t.cur,people:t.people,expenses:t.expenses,payments:t.payments,roles:t.roles,host:t.host,del:t.del,budget:t.budget||0,u:t.u||Date.now()},upi:Object.fromEntries(t.people.filter(upiOf).map(p=>[p,upiOf(p)])),avs:Object.assign({},store.avs||{},store.me.name&&store.me.char?{[store.me.name]:store.me.char}:{}),from:store.me.name||'',room:t.room}}
+const RC_AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789X';
+const fmtRc=c=>c.slice(0,4)+'-'+c.slice(4);
+const normRc=v=>{const m=String(v||'').toUpperCase().replace(/[\s-]/g,'').match(/^[A-Z0-9]{8}$/);return m?m[0]:''};
+async function rcParts(c){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pitchin-room|'+c)));const k=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pitchin-key|'+c)));
+  return {id:[...h.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']),auth:b64u(h.slice(12))}}
+async function publishInvite(t,code){if(!SYNC_URL)return false;if(!t.inv){t.inv=[...crypto.getRandomValues(new Uint8Array(8))].map(v=>RC_AB[v%32]).join('');persist()}
+  try{const P=await rcParts(t.inv),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},P.key,new TextEncoder().encode(code));
+    const r=await fetch(SYNC_URL+'/i/'+P.id,{method:'PUT',headers:{'Content-Type':'application/json','X-Auth':P.auth+P.auth},body:JSON.stringify({data:b64u(iv)+'.'+b64u(new Uint8Array(ct))})});return r.ok}catch(e){return false}}
+async function fetchInvite(c){const P=await rcParts(c);const r=await fetch(SYNC_URL+'/i/'+P.id,{cache:'no-store'});if(!r.ok)throw new Error('none');const j=await r.json();if(!j.data)throw new Error('none');
+  const [iv,ct]=j.data.split('.');return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},P.key,ub64(ct)))}
 async function shareTrip(){
   const t=T();if(SYNC_URL&&!t.room&&canEdit(t)){t.room={id:rid(16),k:rid(32)};persist();pushNow(t).then(liveConnect)}
   const o=tripPayload(t);
-  const code=await pack(o);let qr='';
-  try{await loadLib('lib/qrcode.js');if(code.length<2800){const q=qrcode(0,'L');q.addData(code);q.make();qr=q.createSvgTag({cellSize:4,margin:4,scalable:true})}}catch(e){}
-  const link=APP_URL+'#j='+code;
-  ask('Share '+t.name,`${qr?`<div class="qrbox">${qr}</div><p class="mute" style="text-align:center">Friends open PitchIn → Home → Join a trip, and scan this.</p>`:`<p class="mute">This trip is too big for one QR code. Send the link or code instead.</p>`}
-  <div class="actions"><button type="button" class="ghost" id="cpLink">Copy link</button><button type="button" class="ghost" id="cpCode">Copy code</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div><small>${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy, including payments you marked, back to the host.':'Friends join as members: they can add and edit their own expenses. Change roles in People.'}${t.room?'<br><b>Live sync is on:</b> once friends join, everyone\u2019s changes show up automatically.':''}</small>`,'Done',()=>null);
+  const code=await pack(o);
+  ask('Share '+t.name,`<div id="rcBox" style="text-align:center"><p class="mute">Creating a room code…</p></div>`,'Done',()=>null);
+  const ok=await publishInvite(t,code);if(!$('rcBox'))return;
+  let qr='',long='';try{await loadLib('lib/qrcode.js')}catch(e){}
+  const mk=(v,lvl)=>{try{const q=qrcode(0,lvl);q.addData(v);q.make();return q.createSvgTag({cellSize:4,margin:4,scalable:true})}catch(e){return ''}};
+  const link=ok?APP_URL+'#r='+t.inv:APP_URL+'#j='+code;
+  if(ok)qr=mk(link,'M');else if(code.length<2800)qr=mk(code,'L');
+  $('rcBox').innerHTML=`${ok?`<small class="mute">Room code</small><div class="rc">${fmtRc(t.inv)}</div><p class="mute">Friends tap <b>Join a trip</b> and type this code, or scan the QR.</p>`:`<p class="mute">You're offline, so this uses a long code. It works without internet.</p>`}
+  ${qr?`<div class="qrbox" style="max-width:220px;margin:8px auto">${qr}</div>`:''}
+  <div class="actions" style="justify-content:center"><button type="button" ${ok?'':'class="ghost"'} id="cpCode">${ok?'Copy code':'Copy long code'}</button><button type="button" class="ghost" id="cpLink">Copy link</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div>
+  <small style="display:block;text-align:left;margin-top:8px">${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy back to the host.':'Friends join as members: they can add and edit their own expenses. Change roles in People.'}${t.room?' <b>Live sync is on</b>, so everyone\u2019s changes show up automatically.':''}</small>
+  ${ok?`<details style="text-align:left;margin-top:8px"><summary class="mute">No internet where your friend is?</summary><small>Copy the offline code instead. It's long, but works without the server.</small><div class="actions"><button type="button" class="ghost" id="cpLong">Copy offline code</button></div></details>`:''}`;
   const cp=async(v,m)=>{try{await navigator.clipboard.writeText(v);toast(m)}catch(e){copyOrShare(v,'Copy this')}};
-  $('cpLink').onclick=ev=>{ev.preventDefault();cp(link,'Link copied.')};$('cpCode').onclick=ev=>{ev.preventDefault();cp(code,'Code copied.')};
-  if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share('Join "'+t.name+'" on PitchIn: '+link,'Join trip','')};
+  $('cpCode').onclick=ev=>{ev.preventDefault();cp(ok?fmtRc(t.inv):code,'Code copied.')};$('cpLink').onclick=ev=>{ev.preventDefault();cp(link,'Link copied.')};
+  if($('cpLong'))$('cpLong').onclick=ev=>{ev.preventDefault();cp(code,'Offline code copied.')};
+  if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share(`Join "${t.name}" on PitchIn${ok?' with room code '+fmtRc(t.inv):''}: ${link}`,'Join trip','')};
 }
 function mergeList(a,b,del){const m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);if(!o||(x.u||0)>(o.u||0))m.set(x.id,x)});return [...m.values()].filter(x=>!del.includes(x.id))}
 function mergeTrip(ex,inc,o){
@@ -1076,12 +1095,14 @@ function receive(o){
 }
 async function useCode(txt){
   if(/^upi:\/\//i.test(txt.trim()))return payAndLog(txt.trim());
+  const sm=txt.match(/#r=([A-Za-z0-9-]{8,9})/),rc=normRc(sm?sm[1]:txt);
+  if(rc){try{toast('Finding the trip…');txt=await fetchInvite(rc)}catch(e){return toast('No trip found for '+fmtRc(rc)+'. Check the code, and that you\u2019re online.')}}
   try{receive(await unpack(txt))}catch(e){toast('That isn\u2019t a PitchIn code.')}
 }
 let camStream=null;
 function stopCam(){if(camStream){camStream.getTracks().forEach(x=>x.stop());camStream=null}}
 async function scanner(title,hint,onText){
-  ask(title,`<div class="cam"><video id="camv" playsinline muted></video><div class="cam-frame"></div></div><p class="mute" id="camMsg">${hint}</p><label class="ghostbtn" for="qrimg" style="margin-top:4px">Scan from a photo</label><input id="qrimg" type="file" accept="image/*" hidden><label for="codeIn">Or paste a code or link</label><textarea id="codeIn" style="min-height:70px" placeholder="TS1.… or https://…#j=…"></textarea>`,'Use code',()=>{const v=$('codeIn').value.trim();if(!v)return 'Paste a code, or point the camera at a QR.';stopCam();setTimeout(()=>onText(v),50);return null});
+  ask(title,`<div class="cam"><video id="camv" playsinline muted></video><div class="cam-frame"></div></div><p class="mute" id="camMsg">${hint}</p><label class="ghostbtn" for="qrimg" style="margin-top:4px">Scan from a photo</label><input id="qrimg" type="file" accept="image/*" hidden><label for="codeIn">Or type the room code</label><textarea id="codeIn" style="min-height:56px;font:700 1.4rem 'Space Grotesk',Inter,sans-serif;letter-spacing:2px;text-transform:uppercase" placeholder="ABCD-1234"></textarea>`,'Use code',()=>{const v=$('codeIn').value.trim();if(!v)return 'Paste a code, or point the camera at a QR.';stopCam();setTimeout(()=>onText(v),50);return null});
   $('dlg').addEventListener('close',stopCam,{once:true});
   try{await loadLib('lib/jsQR.js')}catch(e){}
   const decode=src=>{const c=document.createElement('canvas'),w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height;if(!w)return null;const k=Math.min(1,900/Math.max(w,h));c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);const r=window.jsQR&&jsQR(d.data,c.width,c.height);return r&&r.data};
@@ -1092,7 +1113,7 @@ async function scanner(title,hint,onText){
     const tick=()=>{if(!camStream||!$('dlg').open)return stopCam();const r=decode(v);if(r){stopCam();$('dlg').close();onText(r)}else requestAnimationFrame(tick)};tick();
   }catch(e){const m=$('camMsg');if(m)m.textContent='Camera isn\u2019t available here. Scan from a photo or paste the code.';const c=document.querySelector('.cam');if(c)c.remove()}
 }
-function joinTrip(){scanner('Join a trip','Point the camera at the trip\u2019s QR code.',useCode)}
+function joinTrip(){scanner('Join a trip','Scan the trip\u2019s QR, or type the room code below.',useCode)}
 function payAndLog(pre){
   const go=txt=>{
     let pa='',pn='',am='';
@@ -1113,6 +1134,7 @@ function payAndLog(pre){
   if(typeof pre==='string')return go(pre);
   scanner('Pay & log','Scan the shop\u2019s UPI QR code.',go);
 }
+const hr=location.hash.match(/^#r=([A-Za-z0-9-]{8,9})$/);if(hr){history.replaceState(null,'',location.pathname+'#home');setTimeout(()=>useCode('#r='+hr[1]),300)}
 const hj=location.hash.match(/^#j=(.+)$/);if(hj){history.replaceState(null,'',location.pathname+'#home');setTimeout(()=>useCode(hj[1]),300)}
 
 const CITIES=Object.fromEntries('Agra 27.18 78.01|Ahmedabad 23.02 72.57|Alleppey 9.49 76.33|Amritsar 31.63 74.87|Andaman (Port Blair) 11.62 92.73|Auli 30.53 79.57|Aurangabad 19.88 75.34|Bangalore 12.97 77.59|Bengaluru 12.97 77.59|Bhopal 23.26 77.41|Bhubaneswar 20.30 85.82|Bikaner 28.02 73.31|Chandigarh 30.73 76.78|Chennai 13.08 80.27|Cherrapunji 25.27 91.73|Chikmagalur 13.32 75.77|Coimbatore 11.02 76.96|Coorg 12.42 75.74|Madikeri 12.42 75.74|Dalhousie 32.53 75.98|Darjeeling 27.04 88.26|Dehradun 30.32 78.03|Delhi 28.61 77.21|New Delhi 28.61 77.21|Dharamshala 32.22 76.32|Mcleodganj 32.24 76.32|Gangtok 27.33 88.61|Goa 15.50 73.83|Panaji 15.50 73.83|Calangute 15.54 73.76|Gokarna 14.55 74.32|Guwahati 26.14 91.74|Gulmarg 34.05 74.38|Hampi 15.33 76.46|Haridwar 29.95 78.16|Hyderabad 17.39 78.49|Indore 22.72 75.86|Jaipur 26.91 75.79|Jaisalmer 26.92 70.91|Jodhpur 26.24 73.02|Kanyakumari 8.09 77.54|Kasol 32.01 77.31|Kochi 9.93 76.27|Cochin 9.93 76.27|Kodaikanal 10.24 77.49|Kolkata 22.57 88.36|Kovalam 8.40 76.98|Kozhikode 11.26 75.78|Leh 34.15 77.58|Ladakh 34.15 77.58|Lonavala 18.75 73.41|Lucknow 26.85 80.95|Madurai 9.93 78.12|Mahabaleshwar 17.92 73.66|Manali 32.24 77.19|Mangalore 12.91 74.86|Mount Abu 24.59 72.71|Mumbai 19.08 72.88|Munnar 10.09 77.06|Mussoorie 30.46 78.07|Mysore 12.30 76.64|Mysuru 12.30 76.64|Nainital 29.38 79.46|Nashik 20.00 73.79|Ooty 11.41 76.70|Pondicherry 11.94 79.81|Puducherry 11.94 79.81|Pune 18.52 73.86|Puri 19.81 85.83|Pushkar 26.49 74.55|Rameswaram 9.29 79.31|Rishikesh 30.09 78.27|Shillong 25.58 91.89|Shimla 31.10 77.17|Spiti (Kaza) 32.23 78.07|Srinagar 34.08 74.80|Surat 21.17 72.83|Thiruvananthapuram 8.52 76.94|Trivandrum 8.52 76.94|Tirupati 13.63 79.42|Udaipur 24.59 73.71|Varanasi 25.32 83.01|Varkala 8.73 76.72|Vellore 12.92 79.13|Vijayawada 16.51 80.65|Visakhapatnam 17.69 83.22|Vizag 17.69 83.22|Wayanad 11.69 76.13|Yercaud 11.78 78.21|Chikkamagaluru 13.32 75.77|Kasauli 30.90 76.97|Lansdowne 29.84 78.68|Jim Corbett 29.53 78.77|Ranthambore 26.02 76.50|Kaziranga 26.58 93.17|Tawang 27.59 91.86|Ziro 27.55 93.83|Mahabalipuram 12.62 80.19|Kumarakom 9.62 76.43|Thekkady 9.60 77.16|Badami 15.92 75.68|Murudeshwar 14.09 74.48|Udupi 13.34 74.75|Kanchipuram 12.83 79.70|Tanjore 10.79 79.14|Dubai 25.20 55.27|Singapore 1.35 103.82|Bangkok 13.76 100.50|Bali 8.41 115.19|Phuket 7.88 98.39|Kathmandu 27.72 85.32|Colombo 6.93 79.86|Maldives (Male) 4.18 73.51'.split('|').map(x=>{const m=x.match(/^(.*) ([\d.-]+) ([\d.-]+)$/);return [m[1].toLowerCase(),[m[1],+m[2],+m[3]]]}));

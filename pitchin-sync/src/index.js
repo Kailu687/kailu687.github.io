@@ -17,9 +17,11 @@ function cors(req) {
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
-    const m = new URL(req.url).pathname.match(/^\/r\/([A-Za-z0-9_-]{16,64})(\/ws)?$/);
-    if (!m) return new Response('PitchIn sync', { status: 404, headers: cors(req) });
-    const stub = env.ROOMS.get(env.ROOMS.idFromName(m[1]));
+    const path = new URL(req.url).pathname;
+    const inv = path.match(/^\/i\/([a-f0-9]{24})$/);
+    const m = path.match(/^\/r\/([A-Za-z0-9_-]{16,64})(\/ws)?$/);
+    if (!m && !inv) return new Response('PitchIn sync', { status: 404, headers: cors(req) });
+    const stub = env.ROOMS.get(env.ROOMS.idFromName(inv ? 'i:' + inv[1] : m[1]));
     const res = await stub.fetch(req);
     if (res.webSocket) return res;
     const h = new Headers(res.headers);
@@ -32,6 +34,7 @@ export class Room {
   constructor(state) { this.state = state; }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/i/')) return this.invite(req);
     if (url.pathname.endsWith('/ws')) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected websocket', { status: 426 });
       const pair = new WebSocketPair();
@@ -57,6 +60,28 @@ export class Room {
       const msg = JSON.stringify({ v, data });
       for (const ws of this.state.getWebSockets()) { try { ws.send(msg) } catch (e) {} }
       return Response.json({ v });
+    }
+    return new Response('Method not allowed', { status: 405 });
+  }
+  // Short room codes: an invite holds the trip's share code, encrypted with a key
+  // derived from the room code, which the server never receives. Kept 30 days.
+  async invite(req) {
+    if (req.method === 'GET') {
+      const inv = await this.state.storage.get('inv');
+      if (!inv || inv.exp < Date.now()) return Response.json({ data: null }, { status: 404 });
+      return Response.json({ data: inv.data });
+    }
+    if (req.method === 'PUT') {
+      const auth = req.headers.get('X-Auth') || '';
+      if (auth.length < 32 || auth.length > 128) return new Response('Bad auth', { status: 401 });
+      const body = await req.text();
+      if (body.length > MAX) return new Response('Too big', { status: 413 });
+      let data; try { data = JSON.parse(body).data } catch (e) { return new Response('Bad JSON', { status: 400 }) }
+      if (typeof data !== 'string') return new Response('Bad data', { status: 400 });
+      const old = await this.state.storage.get('inv');
+      if (old && old.auth !== auth) return new Response('Code taken', { status: 409 });
+      await this.state.storage.put('inv', { auth, data, exp: Date.now() + 30 * 864e5 });
+      return Response.json({ ok: true });
     }
     return new Response('Method not allowed', { status: 405 });
   }
