@@ -891,7 +891,7 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.8.2';
+const APP_VERSION='1.9';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/TripSplitter/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
