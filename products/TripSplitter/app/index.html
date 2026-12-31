@@ -221,7 +221,7 @@ button:not(.ghost):not(.link):not(.danger):not(.trip-card):not(.quick button){ba
 <body>
 <header><div class="wrap">
   <div>
-    <h1 class="apptitle" title="Split group expenses fairly"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b8f5d0"/><g fill="#0a0a0a"><path d="M32 32 L32 13 A19 19 0 0 1 48.45 41.5Z" transform="translate(3.5 -2)"/><path d="M32 32 L48.45 41.5 A19 19 0 0 1 15.55 41.5Z" transform="translate(0 4)"/></g><path d="M32 32 L15.55 41.5 A19 19 0 0 1 32 13Z" transform="translate(-3.5 -2)" fill="#fff" stroke="#0a0a0a" stroke-width="3" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
+    <h1 class="apptitle" title="Split group expenses fairly"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b8f5d0"/><circle cx="32" cy="32" r="17" fill="none" stroke="#0a0a0a" stroke-width="4.5"/><path d="M32 12v40" stroke="#b8f5d0" stroke-width="5"/><path d="M28 12v40M36 12v40" stroke="#0a0a0a" stroke-width="0"/><path d="M25 25h10M25 31h10M31 25c0 7-3 9-7 9l9 8" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 0)"/><path d="M39 26l5 6-5 6" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
     <div class="big" id="total">₹0</div>
     <small style="color:inherit;opacity:.75">spent on this trip</small><div class="budget" id="budget"></div>
   </div>
@@ -891,7 +891,7 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.8.1';
+const APP_VERSION='1.8.2';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/TripSplitter/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
