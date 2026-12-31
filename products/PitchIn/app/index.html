@@ -157,6 +157,9 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
 @media(min-width:900px){.mob{display:none}}@media(max-width:899px){.deskonly{display:none}}
+.tpg{max-width:640px}.tpg .card{margin:0 0 14px}.tpg h3{margin:0 0 6px}.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bgrid>button{width:100%;margin:0}.bgrid label{margin-top:0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}.sm{min-height:36px;padding:6px 14px}
+#liveDot,#roleBadge{white-space:nowrap;flex:none}.tripsel{flex-wrap:nowrap;min-width:0}.tripsel select{flex:1;min-width:0;max-width:none!important}
 .rc{font:700 3rem 'Space Grotesk',Inter,sans-serif;letter-spacing:4px;margin:4px 0}
 .sum2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.sum2>div{background:var(--card);border-radius:20px;padding:16px}.sum2 b{display:block;font:700 1.7rem 'Space Grotesk',Inter,sans-serif}
 .pr{background:var(--card);border-radius:16px;padding:9px 12px;margin:6px 0}.pr summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;cursor:pointer}.pr summary::-webkit-details-marker{display:none}.prl{display:flex;gap:10px;align-items:center}.pr .amt{font:700 1.25rem 'Space Grotesk',Inter,sans-serif}
@@ -599,20 +602,19 @@ people(){
 },
 trip(){
   const t=T();
-  return `<div style="max-width:640px">
-  <h2>Share this trip</h2>
-  <p class="mute">Friends scan the QR with PitchIn (or open the link) to get a copy. Scan again later to update it; their changes and payments come back the same way.</p>
-  <div class="actions"><button type="button" id="shareQr">Show QR and code</button><button type="button" class="ghost" id="joinBtn">Scan or enter a code</button></div>
-  <h2>This trip</h2>
-  <div class="split"><div><label for="tname">Trip name</label><input id="tname" value="${esc(t.name)}"></div><div><label for="tcur">Currency symbol</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div></div>
-  <h2>Distance travelled</h2>
+  return `<div class="tpg">
+  <div class="card"><h3>Share this trip</h3><p class="mute">Friends join with a short room code or QR. Live sync keeps everyone's phones up to date.</p>
+  <div class="bgrid"><button type="button" id="shareQr">Share room code</button><button type="button" class="ghost" id="joinBtn">Join with a code</button></div></div>
+  <div class="card"><div class="row" style="padding:0;border:0"><h3 style="margin:0">Trip details</h3>${canEdit(t)?'<button type="button" class="ghost sm" id="editTrip2">Edit</button>':''}</div>
+  <div class="kv"><span>Name</span><b>${esc(t.name)}</b></div><div class="kv"><span>Description</span><b>${t.desc?esc(t.desc):'<span class="mute">None</span>'}</b></div>
+  <div class="bgrid" style="margin-top:12px"><div><label for="tcur">Currency</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div><div><label for="tbud">Budget</label><input id="tbud" type="number" inputmode="decimal" min="0" value="${t.budget?t.budget/100:''}" placeholder="Optional"></div></div></div>
+  <div class="card"><h3>Distance travelled</h3>
   <p class="mute">${nativeTrack()?'Uses GPS to measure how far you travel on this trip, even with the app closed, while a \u201cTracking\u201d notification shows. Stop it when the trip ends to save battery.':'Uses your location to measure how far you travel, while this page is open. The Android app can keep tracking in the background.'} ${t.km?'<b>GPS: '+(Math.round(t.km*10)/10).toLocaleString('en-IN')+' km.</b>':''}</p>
-  <h3 style="margin-top:12px">Route</h3><p class="mute">Or add the places you go and the app adds up the approximate road distance.${(t.stops||[]).length>1?' <b>About '+Math.round(routeKm(t)).toLocaleString('en-IN')+' km.</b>':''}</p>
-  <div class="chips">${(t.stops||[]).map((x,i)=>`<span class="chip">${esc(x.name)}<button type="button" class="link" data-unstop="${i}" aria-label="Remove ${esc(x.name)}" style="min-height:0;padding:0 0 0 4px">✕</button></span>`).join(' → ')}</div>
-  <form id="stopForm" class="toolbar"><input id="stopIn" list="cityList" placeholder="Add a place, e.g. Goa" autocomplete="off" aria-label="Add a place"><button>Add</button></form><datalist id="cityList">${Object.values(CITIES).map(c=>`<option value="${esc(c[0])}">`).join('')}</datalist><p style="display:none"></p>
   <div class="actions"><button type="button" class="${isTracking()?'danger':''}" id="geoBtn">${isTracking()?'Stop tracking':'Start tracking'}</button>${t.km?'<button type="button" class="link" id="geoReset">Reset</button>':''}</div>
-  <label for="tbud">Trip budget (optional)</label><input id="tbud" type="number" inputmode="decimal" min="0" value="${t.budget?t.budget/100:''}" placeholder="e.g. 50000">
-  <div class="actions"><button type="button" id="newTrip" class="ghost">Start a new trip</button><button type="button" id="delTrip" class="danger">Delete this trip</button></div>
+  <h4 style="margin:14px 0 0">Or add your route</h4><p class="mute">Add the places you go and the app adds up the road distance.${(t.stops||[]).length>1?' <b>About '+Math.round(routeKm(t)).toLocaleString('en-IN')+' km.</b>':''}</p>
+  <div class="chips">${(t.stops||[]).map((x,i)=>`<span class="chip">${esc(x.name)}<button type="button" class="link" data-unstop="${i}" aria-label="Remove ${esc(x.name)}" style="min-height:0;padding:0 0 0 4px">✕</button></span>`).join(' → ')}</div>
+  <form id="stopForm" class="toolbar"><input id="stopIn" list="cityList" placeholder="Add a place, e.g. Goa" autocomplete="off" aria-label="Add a place"><button>Add</button></form><datalist id="cityList">${Object.values(CITIES).map(c=>`<option value="${esc(c[0])}">`).join('')}</datalist><p style="display:none"></p></div>
+  <div class="bgrid" style="margin-top:16px"><button type="button" id="newTrip" class="ghost">Start a new trip</button><button type="button" id="delTrip" class="danger">Delete this trip</button></div>
 </div>`;
 },
 settings(){
@@ -866,7 +868,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('#editTrip,[data-seenrev],#notMe,[data-deltrip],[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
+  const el=ev.target.closest('#editTrip2,#editTrip,[data-seenrev],#notMe,[data-deltrip],[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -914,7 +916,7 @@ document.addEventListener('click',ev=>{
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
   else if(el.id==='newTrip')newTrip();
-  else if(el.id==='editTrip'){if(!canEdit(t))return toast('Only the host or co-hosts can edit the trip.');ask('Edit trip',`<label for="etn">Trip name</label><input id="etn" value="${esc(t.name)}" maxlength="60"><label for="etd">Description (optional)</label><textarea id="etd" maxlength="200" placeholder="VEDA 2026 conference, BITS Hyderabad" style="min-height:70px">${esc(t.desc||'')}</textarea>`,'Save',()=>{const n=$('etn').value.trim();if(!n)return 'Give the trip a name.';t.name=n;t.desc=$('etd').value.trim();commit('Trip updated.')})}
+  else if(el.id==='editTrip'||el.id==='editTrip2'){if(!canEdit(t))return toast('Only the host or co-hosts can edit the trip.');ask('Edit trip',`<label for="etn">Trip name</label><input id="etn" value="${esc(t.name)}" maxlength="60"><label for="etd">Description (optional)</label><textarea id="etd" maxlength="200" placeholder="VEDA 2026 conference, BITS Hyderabad" style="min-height:70px">${esc(t.desc||'')}</textarea>`,'Save',()=>{const n=$('etn').value.trim();if(!n)return 'Give the trip a name.';t.name=n;t.desc=$('etd').value.trim();commit('Trip updated.')})}
   else if(ds.seenrev){store.seenRev=store.seenRev||{};store.seenRev[ds.seenrev]=1;persist();render()}
   else if(el.id==='notMe'){ui.me='';saveUi();render()}
   else if(el.dataset.deltrip){const x=store.trips.find(y=>y.id===el.dataset.deltrip);if(!x)return;const host=myRole(x)==='host';
@@ -1026,7 +1028,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.5';
+const APP_VERSION='2.1.6';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1044,7 +1046,9 @@ async function publishInvite(t,code){if(!SYNC_URL)return false;if(!t.inv){t.inv=
     const r=await fetch(SYNC_URL+'/i/'+P.id,{method:'PUT',headers:{'Content-Type':'application/json','X-Auth':P.auth+P.auth},body:JSON.stringify({data:b64u(iv)+'.'+b64u(new Uint8Array(ct))})});return r.ok}catch(e){return false}}
 async function fetchInvite(c){const P=await rcParts(c);const r=await fetch(SYNC_URL+'/i/'+P.id,{cache:'no-store'});if(!r.ok)throw new Error('none');const j=await r.json();if(!j.data)throw new Error('none');
   const [iv,ct]=j.data.split('.');return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},P.key,ub64(ct)))}
-function drawTicket(t,code,link){
+function svgUrl(v){if(!/xmlns=/.test(v))v=v.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');v=v.replace(/<svg([^>]*)>/,(m,a)=>'<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+' width="256" height="256">');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(v)}
+function avImg(p){return new Promise(ok=>{const A=avatarOf(p);if(!A)return ok(null);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=A.photo||svgUrl(charSvg(A.char))})}
+function drawTicket(t,code,link,face){
   const W=1080,H=1680,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const F=(w,z)=>`${w} ${z}px "Space Grotesk", Inter, system-ui, sans-serif`,acc=ACCENTS[store.me.accent||0];
   const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
@@ -1059,8 +1063,11 @@ function drawTicket(t,code,link){
   if(lg){x.save();rr(M+60,TOP+60,84,84,22);x.clip();x.drawImage(lg,M+60,TOP+60,84,84);x.restore()}
   x.fillStyle='#0a0a0a';x.font=F(700,44);x.fillText('PitchIn',M+(lg?164:60),TOP+118);
   x.font=F(700,28);x.textAlign='right';x.fillText('TRIP PASS',M+TW-60,TOP+114);x.textAlign='left';
-  x.font=F(600,30);x.globalAlpha=.7;x.fillText('YOU\u2019RE INVITED TO',M+60,TOP+250);x.globalAlpha=1;
-  let f=96;x.font=F(700,f);while(x.measureText(t.name).width>TW-120&&f>44){f-=4;x.font=F(700,f)}x.fillText(t.name,M+60,TOP+250+f+10);
+  {const who=meOf(t)||store.me.name||'',S=230,FX=M+TW-S*.72,FY=TOP+170;x.save();rr(M,TOP,TW,CUT-TOP,48);x.clip();x.translate(FX+S/2,FY+S/2);x.rotate(-.18);
+    x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.arc(0,0,S/2+10,0,7);x.fill();x.beginPath();x.arc(0,0,S/2,0,7);x.clip();
+    if(face){x.drawImage(face,-S/2,-S/2,S,S)}else{x.fillStyle=COLS[Math.max(0,t.people.indexOf(who))%COLS.length];x.fillRect(-S/2,-S/2,S,S);x.fillStyle='#0a0a0a';x.font=F(700,110);x.textAlign='center';x.textBaseline='middle';x.fillText((who.trim()[0]||'?').toUpperCase(),0,6);x.textBaseline='alphabetic';x.textAlign='left'}x.restore()}
+  x.fillStyle='#0a0a0a';x.font=F(700,30);x.globalAlpha=.7;x.fillText('\u2708  ALL ABOARD FOR',M+60,TOP+250);x.globalAlpha=1;
+  let f=96;x.font=F(700,f);while(x.measureText(t.name).width>TW-260&&f>44){f-=4;x.font=F(700,f)}x.fillText(t.name,M+60,TOP+250+f+10);
   const days=[...new Set(t.expenses.map(e=>e.day))].sort();
   const cells=[['DATES',days.length?fmtDay(days[0])+(days.length>1?' \u2013 '+fmtDay(days[days.length-1]):''):'Upcoming'],['SQUAD',t.people.length+' people'],['INVITED BY',meOf(t)||store.me.name||'A friend']];
   const CW=[.42,.27,.31].map(k=>k*(TW-120)),CX=[0,CW[0],CW[0]+CW[1]];cells.forEach(([a,b],i)=>{const X=M+60+CX[i],cw=CW[i];x.globalAlpha=.65;x.font=F(700,26);x.fillStyle='#0a0a0a';x.fillText(a,X,CUT-190);x.globalAlpha=1;x.font=F(700,i?40:34);let bb=b;while(x.measureText(bb).width>cw-12&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb+='…';x.fillText(bb,X,CUT-135)});
@@ -1088,7 +1095,7 @@ async function shareTrip(){
   ${ok?`<details style="text-align:left;margin-top:8px"><summary class="mute">No internet where your friend is?</summary><small>Copy the offline code instead. It's long, but works without the server.</small><div class="actions"><button type="button" class="ghost" id="cpLong">Copy offline code</button></div></details>`:''}`;
   const cp=async(v,m)=>{try{await navigator.clipboard.writeText(v);toast(m)}catch(e){copyOrShare(v,'Copy this')}};
   $('cpCode').onclick=ev=>{ev.preventDefault();cp(ok?fmtRc(t.inv):code,'Code copied.')};$('cpLink').onclick=ev=>{ev.preventDefault();cp(link,'Link copied.')};
-  if($('tkBtn'))$('tkBtn').onclick=ev=>{ev.preventDefault();shareImage(drawTicket(t,t.inv,link),t.name.replace(/[^\w-]+/g,'-').toLowerCase()+'-invite.png')};
+  if($('tkBtn'))$('tkBtn').onclick=async ev=>{ev.preventDefault();const face=await avImg(meOf(t)||store.me.name);shareImage(drawTicket(t,t.inv,link,face),t.name.replace(/[^\w-]+/g,'-').toLowerCase()+'-invite.png')};
   if($('cpLong'))$('cpLong').onclick=ev=>{ev.preventDefault();cp(code,'Offline code copied.')};
   if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share(`Join "${t.name}" on PitchIn${ok?' with room code '+fmtRc(t.inv):''}: ${link}`,'Join trip','')};
 }
@@ -1422,7 +1429,7 @@ function openWrapped(){
   $('wPh').onchange=e=>{photos.length=0;const fs=[...e.target.files].slice(0,4);let left=fs.length;fs.forEach(f=>{const im=new Image();im.onload=()=>{photos.push(im);if(--left===0)draw()};im.onerror=()=>{if(--left===0)draw()};im.src=URL.createObjectURL(f)})};
   draw();
 }
-window.tripTest={drawTicket,actsAs,revAlerts,pairLines,proCheck,commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={avImg,drawTicket,actsAs,revAlerts,pairLines,proCheck,commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 setTimeout(checkUpdate,1500);
 }
