@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trip splitter</title>
+<title>PitchIn</title>
 <meta name="claude:search" content="A trip expense splitter for groups. Add the people on a trip, log each day's expenses with who paid and who shared them, split equally or by exact amounts, and see who owes whom with a Mark paid button. Works on phones and laptops, keeps several trips, and backs up to a file. Similar to a bill-splitting or shared-expenses app.">
 <meta name="theme-color" content="#b8f5d0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -224,7 +224,7 @@ button:not(.ghost):not(.link):not(.danger):not(.trip-card):not(.quick button){ba
 <body>
 <header><div class="wrap">
   <div>
-    <h1 class="apptitle"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8f5d0"/><stop offset="1" stop-color="#5fd39a"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ec5ff"/><stop offset="1" stop-color="#6a7dff"/></linearGradient></defs><path d="M30 6a26 26 0 0 0 0 52z" fill="url(#lg1)"/><path d="M34 6a26 26 0 0 1 0 52z" fill="url(#lg2)" transform="translate(3 0)"/><path d="M20 22h20M20 30h20M34 22c0 10-6 12-12 12l14 12" stroke="#0a0a0a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> Trip splitter</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
+    <h1 class="apptitle" title="Everyone chips in, nobody chases"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8f5d0"/><stop offset="1" stop-color="#5fd39a"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ec5ff"/><stop offset="1" stop-color="#6a7dff"/></linearGradient></defs><path d="M30 6a26 26 0 0 0 0 52z" fill="url(#lg1)"/><path d="M34 6a26 26 0 0 1 0 52z" fill="url(#lg2)" transform="translate(3 0)"/><path d="M20 22h20M20 30h20M34 22c0 10-6 12-12 12l14 12" stroke="#0a0a0a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
     <div class="big" id="total">₹0</div>
     <small style="color:inherit;opacity:.75">spent on this trip</small><div class="budget" id="budget"></div>
   </div>
@@ -515,7 +515,7 @@ trip(){
   const t=T();
   return `<div style="max-width:640px">
   <h2>Share this trip</h2>
-  <p class="mute">Friends scan the QR with Trip splitter (or open the link) to get a copy. Scan again later to update it; their changes and payments come back the same way.</p>
+  <p class="mute">Friends scan the QR with PitchIn (or open the link) to get a copy. Scan again later to update it; their changes and payments come back the same way.</p>
   <div class="actions"><button type="button" id="shareQr">Show QR and code</button><button type="button" class="ghost" id="joinBtn">Scan or enter a code</button></div>
   <h2>This trip</h2>
   <div class="split"><div><label for="tname">Trip name</label><input id="tname" value="${esc(t.name)}"></div><div><label for="tcur">Currency symbol</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div></div>
@@ -533,7 +533,7 @@ settings(){
   return `<div style="max-width:640px"><h2>Profile</h2><div class="hero-card" style="margin-top:0">${store.me.name?av(store.me.name,'av big-av'):''}<div style="flex:1"><b>${esc(store.me.name||'Not set up')}</b><small style="display:block">${store.me.upi?'UPI: '+esc(store.me.upi):'No UPI ID yet'}</small></div><button type="button" class="ghost" id="profBtn">Edit</button></div>
   <h2>Help</h2>
   <div class="actions" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/TripSplitter/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/TripSplitter/versions.html" target="_blank" rel="noopener">What's new</a></div>
-  <p class="mute">Trip splitter version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
+  <p class="mute">PitchIn version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
   <h2>Appearance</h2>
   <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
   <h2>Backup and move to another device</h2>
@@ -892,7 +892,7 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.6';
+const APP_VERSION='1.7';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/TripSplitter/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
@@ -903,11 +903,11 @@ async function shareTrip(){
   const code=await pack(o);let qr='';
   try{await loadLib('lib/qrcode.js');if(code.length<2800){const q=qrcode(0,'L');q.addData(code);q.make();qr=q.createSvgTag({cellSize:4,margin:4,scalable:true})}}catch(e){}
   const link=APP_URL+'#j='+code;
-  ask('Share '+t.name,`${qr?`<div class="qrbox">${qr}</div><p class="mute" style="text-align:center">Friends open Trip splitter → Home → Join a trip, and scan this.</p>`:`<p class="mute">This trip is too big for one QR code. Send the link or code instead.</p>`}
+  ask('Share '+t.name,`${qr?`<div class="qrbox">${qr}</div><p class="mute" style="text-align:center">Friends open PitchIn → Home → Join a trip, and scan this.</p>`:`<p class="mute">This trip is too big for one QR code. Send the link or code instead.</p>`}
   <div class="actions"><button type="button" class="ghost" id="cpLink">Copy link</button><button type="button" class="ghost" id="cpCode">Copy code</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div><small>${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy, including payments you marked, back to the host.':'Friends join as members: they can add and edit their own expenses. Change roles in People.'}</small>`,'Done',()=>null);
   const cp=async(v,m)=>{try{await navigator.clipboard.writeText(v);toast(m)}catch(e){copyOrShare(v,'Copy this')}};
   $('cpLink').onclick=ev=>{ev.preventDefault();cp(link,'Link copied.')};$('cpCode').onclick=ev=>{ev.preventDefault();cp(code,'Code copied.')};
-  if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share('Join "'+t.name+'" on Trip splitter: '+link,'Join trip','')};
+  if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share('Join "'+t.name+'" on PitchIn: '+link,'Join trip','')};
 }
 function mergeList(a,b,del){const m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);if(!o||(x.u||0)>(o.u||0))m.set(x.id,x)});return [...m.values()].filter(x=>!del.includes(x.id))}
 function receive(o){
@@ -936,7 +936,7 @@ function receive(o){
 }
 async function useCode(txt){
   if(/^upi:\/\//i.test(txt.trim()))return payAndLog(txt.trim());
-  try{receive(await unpack(txt))}catch(e){toast('That isn\u2019t a Trip splitter code.')}
+  try{receive(await unpack(txt))}catch(e){toast('That isn\u2019t a PitchIn code.')}
 }
 let camStream=null;
 function stopCam(){if(camStream){camStream.getTracks().forEach(x=>x.stop());camStream=null}}
@@ -1022,7 +1022,7 @@ function addUserCode(txt){
   if(m){id=m[1];name=decodeURIComponent(m[2]);try{ch=JSON.parse(new TextDecoder().decode(ub64(m[3])))}catch(e){}}
   else if(/^[A-Za-z0-9]{6}$/.test(txt)){id=txt.toUpperCase()}
   else if(/^TS[01]\./.test(txt))return useCode(txt);
-  else return toast('That isn\u2019t a Trip splitter user QR or code.');
+  else return toast('That isn\u2019t a PitchIn user QR or code.');
   const finish=n=>{n=n.trim();if(!n)return 'Enter a name.';
     const existing=t.people.find(p=>p.toLowerCase()===n.toLowerCase());if(!existing)t.people.push(n);const nm=existing||n;
     Object.keys(t.ids).forEach(k=>{if(t.ids[k]===id)delete t.ids[k]});t.ids[nm]=id;
@@ -1069,7 +1069,7 @@ function drawSummary(){
   t.people.forEach((p,i)=>{y+=64;x.fillStyle=COLS[i%COLS.length];x.beginPath();x.arc(P+20,y-12,20,0,7);x.fill();x.fillStyle='#0a0a0a';x.font=F(700,20);x.textAlign='center';x.fillText(p.trim()[0].toUpperCase(),P+20,y-5);x.textAlign='left';
     x.font=F(500,30);x.fillText(p,P+56,y);x.font=F(500,26);x.fillStyle='#5c5c5c';x.fillText(`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`,P+330,y);
     const v=n[p]||0;x.textAlign='right';x.font=F(700,30);x.fillStyle=v>0?'#1d7a4a':v<0?'#b3261e':'#5c5c5c';x.fillText(v>0?'+'+money(v):v<0?money(v):'settled',W-P,y);x.textAlign='left'});
-  x.fillStyle='#8a8a8a';x.font=F(500,24);x.fillText('Made with Trip splitter · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),P,H-60);
+  x.fillStyle='#8a8a8a';x.font=F(500,24);x.fillText('Made with PitchIn · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),P,H-60);
   return c;
 }
 async function shareImage(){
