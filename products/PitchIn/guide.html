@@ -76,10 +76,28 @@ footer{padding:40px 0 56px;color:var(--mute)}
 .ver{border-left:4px solid var(--mint);padding:4px 0 4px 18px;margin:28px 0}
 .ver h3{margin:0 0 4px;font-size:1.3rem}.ver .d{color:var(--mute);font-size:14px}
 .tip{background:var(--mint);border-radius:14px;padding:12px 16px;margin:14px 0}
-</style>
+
+html.dark{--ink:#f2f2f2;--mute:#a3a3a3;--card:#161a18;color-scheme:dark}
+html.dark body{background:#0b0d0c}
+html.dark header{background:radial-gradient(60% 80% at 10% 0%,rgba(29,122,74,.45) 0%,transparent 60%),radial-gradient(50% 70% at 90% 10%,rgba(70,90,200,.35) 0%,transparent 60%),radial-gradient(60% 70% at 70% 100%,rgba(140,80,200,.25) 0%,transparent 60%),#0b0d0c!important}
+html.dark .top{background:rgba(20,24,22,.6);border-color:rgba(255,255,255,.1)}
+html.dark .top a:hover{background:rgba(255,255,255,.08)}
+html.dark .gt{background:linear-gradient(100deg,#f2f2f2 10%,#b8f5d0 55%,#a8b4ff 95%);-webkit-background-clip:text;background-clip:text}
+html.dark .wrap>.sec-h h2{background:linear-gradient(100deg,#f2f2f2 40%,#b8f5d0);-webkit-background-clip:text;background-clip:text}
+html.dark .btn{background:#f2f2f2;color:#0a0a0a}html.dark .btn.alt{background:rgba(255,255,255,.08);color:#f2f2f2;border-color:rgba(255,255,255,.25)!important}
+html.dark .step,html.dark section .feat{background:linear-gradient(160deg,#141917,#15141c);border-color:#222}
+html.dark .f:not(.dark) h3,html.dark .f:not(.dark){color:#0a0a0a}html.dark .f.dark{background:#1d2420}
+html.dark .q{background:#161a18}html.dark .q[open]{background:#173326}html.dark .q p{color:#ccc}html.dark .q summary::after{background:#b8f5d0;color:#0a0a0a}
+html.dark .chip{background:rgba(20,24,22,.75);border-color:rgba(255,255,255,.12);color:#f2f2f2}
+html.dark .cta .btn.alt{color:#fff}
+html.dark .tip{background:#173326}html.dark .doc p,html.dark .doc li{color:#ccc}html.dark .toc a{background:#161a18}
+html.dark .tabs a.on{background:#f2f2f2;color:#0a0a0a}html.dark details{border-color:#262626}
+.tgl{width:40px;height:40px;border-radius:50%;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.6);cursor:pointer;font-size:18px;display:grid;place-items:center;padding:0;flex:none}
+html.dark .tgl{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15)}
+</style><script>(function(){var k="pitchin.theme",s=localStorage.getItem(k),d=s?s==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d)})();</script>
 </head>
 <body>
-<header style="padding-bottom:18px"><div class="wrap top"><a class="brand" href="./" style="text-decoration:none"><img src="icon-192.png" alt="">PitchIn</a><nav class="tabs"><a href="./" class="">Overview</a><a href="guide.html" class="on">How to use</a><a href="versions.html" class="">Versions</a></nav></div></header><main class="wrap doc"><h1 style="font-size:clamp(2.2rem,5vw,3.2rem)">How to use PitchIn</h1>
+<header style="padding-bottom:18px"><div class="wrap top"><a class="brand" href="./" style="text-decoration:none"><img src="icon-192.png" alt="">PitchIn</a><nav class="tabs"><a href="./" class="">Overview</a><a href="guide.html" class="on">How to use</a><a href="versions.html" class="">Versions</a><button class="tgl" type="button" aria-label="Switch light or dark mode" onclick="var d=document.documentElement.classList.toggle('dark');localStorage.setItem('pitchin.theme',d?'dark':'light');this.textContent=d?'☀️':'🌙'">🌙</button><script>document.querySelectorAll(".tgl").forEach(function(b){b.textContent=document.documentElement.classList.contains("dark")?"☀️":"🌙"})</script></nav></div></header><main class="wrap doc"><h1 style="font-size:clamp(2.2rem,5vw,3.2rem)">How to use PitchIn</h1>
 <p>Everything you need, from installing to settling up. Works the same in the Android app and the browser.</p>
 <div class="toc"><a href="#install">Install</a><a href="#profile">Profile</a><a href="#trip">Start a trip</a><a href="#people">People and roles</a><a href="#expenses">Add expenses</a><a href="#scan">Scan a bill</a><a href="#share">Share with friends</a><a href="#settle">Settle up</a><a href="#trust">Check the maths</a><a href="#teams">Teams</a><a href="#distance">Distance</a><a href="#stats">Stats</a><a href="#backup">Backup and safety</a></div>
 <h2 id="install">1. Install</h2><ol><li>On your Android phone, open this site and tap <b>Download for Android</b>.</li><li>Open the downloaded file. If asked, allow installs from your browser, then tap Install.</li><li>On iPhone or a laptop, just use <a href="app/">the browser version</a>.</li></ol>
