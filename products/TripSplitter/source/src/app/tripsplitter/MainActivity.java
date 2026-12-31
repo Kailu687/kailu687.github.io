@@ -20,6 +20,34 @@ public class MainActivity extends Activity {
     private static final int PICK = 7;
     private static final String HOST = "app.tripsplitter.local";
     private Uri photoUri;
+    private android.webkit.PermissionRequest pendingPerm;
+    private String geoOrigin;
+    private android.webkit.GeolocationPermissions.Callback geoCb;
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == 10 && geoCb != null) { geoCb.invoke(geoOrigin, res.length > 0 && res[0] == 0, false); geoCb = null; }
+        if (code == 9 && pendingPerm != null) {
+            if (res.length > 0 && res[0] == 0) pendingPerm.grant(pendingPerm.getResources()); else pendingPerm.deny();
+            pendingPerm = null;
+        }
+    }
+
+    private String startUrl(Intent i) {
+        String base = "https://" + HOST + "/index.html";
+        if (i != null && i.getData() != null) {
+            String f = i.getData().getEncodedFragment();
+            if (f != null && f.startsWith("j=")) return base + "#" + f;
+        }
+        return base;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String u = startUrl(i);
+        if (u.contains("#j=")) web.loadUrl(u);
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -33,6 +61,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setGeolocationEnabled(true);
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -59,6 +89,22 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(final String origin, final android.webkit.GeolocationPermissions.Callback cb) {
+                if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != 0) {
+                    geoOrigin = origin; geoCb = cb;
+                    requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, 10);
+                } else cb.invoke(origin, true, false);
+            }
+            @Override
+            public void onPermissionRequest(final android.webkit.PermissionRequest req) {
+                runOnUiThread(new Runnable() { public void run() {
+                    if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.CAMERA") != 0) {
+                        pendingPerm = req;
+                        requestPermissions(new String[]{"android.permission.CAMERA"}, 9);
+                    } else req.grant(req.getResources());
+                } });
+            }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (filePick != null) filePick.onReceiveValue(null);
@@ -89,7 +135,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (b != null) web.restoreState(b); else web.loadUrl("https://" + HOST + "/index.html");
+        if (b != null) web.restoreState(b); else web.loadUrl(startUrl(getIntent()));
     }
 
     @Override
