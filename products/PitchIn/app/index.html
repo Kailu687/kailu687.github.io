@@ -524,7 +524,7 @@ settle(){
   const list=owed.length?owed.map(x=>`<div class="pay"><div class="arrow">${av(x.from)}<b>${esc(x.from)}</b>${ARROW}${av(x.to)}<b>${esc(x.to)}</b></div><span class="amt" style="font:700 1.2rem 'Space Grotesk',Inter,sans-serif">${money(x.amount)}</span><div class="btns" style="display:flex;gap:8px;flex-wrap:wrap">${upiOf(x.to)&&T().cur==='₹'?`<a class="upi" href="upi://pay?pa=${encodeURIComponent(upiOf(x.to))}&pn=${encodeURIComponent(x.to)}&am=${(x.amount/100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(T().name)}">Pay by UPI</a>`:''}<button type="button" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Mark paid</button></div></div>`).join(''):`<div class="empty">${t.expenses.length?'Everyone is settled up.':'Nothing to settle yet.'}</div>`;
   const pays=t.payments.slice().reverse().map(p=>row(`${esc(p.from)} paid ${esc(p.to)}<small style="display:block">${p.claim?'<b class="neg">Waiting for confirmation</b> · ':''}${p.at?new Date(p.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}</small>${p.claim&&canEdit()?`<button type="button" class="ghost" data-confirm="${p.id}" style="margin-top:6px;min-height:36px;padding:6px 12px">Confirm</button>`:''}`,`<span style="display:flex;gap:4px;align-items:center"><span class="amt">${money(p.amount)}</span><button type="button" class="link" data-delpay="${p.id}" aria-label="Delete payment">Delete</button></span>`)).join('');
   return `<div class="two"><section>${modeSeg()}<h2>Who pays whom</h2>${list}
-  <div class="actions"><button type="button" class="ghost" id="partBtn">Record a part payment</button><button type="button" id="shareQr">Share trip (QR)</button><button type="button" class="ghost" id="imgBtn">Share as image</button><button type="button" class="ghost" id="shareBtn">${native?'Share summary':'Copy summary'}</button></div>
+  <div class="actions"><button type="button" class="ghost" id="partBtn">Record a part payment</button><button type="button" id="shareQr">Share trip (QR)</button><button type="button" class="ghost" id="imgBtn">Share as image</button><button type="button" class="ghost" id="wrapBtn">Trip Wrapped ✨</button><button type="button" class="ghost" id="shareBtn">${native?'Share summary':'Copy summary'}</button></div>
   ${pays?`<h2>Payments made</h2>${pays}`:''}</section><aside>${sidePanel()}</aside></div>`;
 },
 people(){
@@ -799,7 +799,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
+  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -816,6 +816,7 @@ document.addEventListener('click',ev=>{
   else if(ds.delp!==undefined){const s=snapshot();const p=t.people.splice(+ds.delp,1)[0];commit(p+' removed.',s)}
   else if(el.id==='partBtn')partPayment();
   else if(el.id==='imgBtn')shareImage();
+  else if(el.id==='wrapBtn')openWrapped();
   else if(ds.confirm){const p=t.payments.find(x=>x.id===ds.confirm);if(p){p.claim=false;p.u=Date.now();commit('Payment confirmed.')}}
   else if(ds.trip){store.cur=ds.trip;persist();location.hash='expenses'}
   else if(ds.role!==undefined){const p=t.people[ds.role];const r=t.roles[p]||'member',nx={member:'cohost',cohost:'viewer',viewer:'member'}[r];t.roles[p]=nx;commit(p+' is now a '+ROLE[nx].toLowerCase()+'.')}
@@ -945,7 +946,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.4';
+const APP_VERSION='2.0.5';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1147,9 +1148,9 @@ function drawSummary(){
   x.fillStyle='#8a8a8a';x.font=F(500,24);x.fillText('Made with PitchIn · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),P,H-60);
   return c;
 }
-async function shareImage(){
+async function shareImage(cv,nm){
   try{await document.fonts.ready}catch(e){}
-  const c=drawSummary(),name=T().name.replace(/[^\w-]+/g,'-').toLowerCase()+'-split.png';
+  const c=cv||drawSummary(),name=nm||T().name.replace(/[^\w-]+/g,'-').toLowerCase()+'-split.png';
   if(native&&window.Android.shareImage){try{window.Android.shareImage(c.toDataURL('image/png').split(',')[1],name);return}catch(e){}}
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
   const file=new File([blob],name,{type:'image/png'});
@@ -1157,7 +1158,61 @@ async function shareImage(){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   ask('Summary image',`<p class="mute">Long-press or right-click the image to save or copy it, then send it to your group.</p><img src="${c.toDataURL('image/png')}" alt="Trip summary" style="width:100%;border-radius:12px;border:1px solid var(--line)">`,'Done',()=>null);
 }
-window.tripTest={commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+function wrapStats(t=T()){
+  const ex=t.expenses,tot=sum(ex.map(e=>e.amount)),by={},day={},cnt={};
+  ex.forEach(e=>{const k=catOf(e);by[k]=(by[k]||0)+e.amount;day[e.day]=(day[e.day]||0)+e.amount;cnt[e.payer]=(cnt[e.payer]||0)+1});
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0]||['other',0];
+  const payer=t.people.map(p=>[p,paidBy(p,t)]).sort((a,b)=>b[1]-a[1])[0]||['',0];
+  const big=ex.slice().sort((a,b)=>b.amount-a.amount)[0];
+  const pd=Object.entries(day).sort((a,b)=>b[1]-a[1])[0];
+  const often=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  const days=Object.keys(day).length,food=by.food||0;
+  return {tot,top,payer,big,pd,often,days,food,n:t.people.length,cnt:ex.length,km:tripKm(t)};
+}
+function drawWrapped(o,photos){
+  const t=T(),s=wrapStats(t),W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F=(w,z)=>`${w} ${z}px "Space Grotesk", Inter, system-ui, sans-serif`,acc=ACCENTS[store.me.accent||0];
+  const nm={};t.people.forEach((p,i)=>nm[p]=o.names?p:'Person '+String.fromCharCode(65+i%26));
+  const pct=v=>s.tot?Math.round(v/s.tot*100)+'%':'0%',M=v=>o.amounts?money(v,t):pct(v)+' of the spend';
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,acc[1]);g.addColorStop(1,acc[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
+  x.fillStyle='#0a0a0a';x.font=F(600,34);x.fillText('TRIP WRAPPED',72,120);
+  x.font=F(700,76);let tn=t.name;while(x.measureText(tn).width>W-144&&tn.length>4)tn=tn.slice(0,-2);if(tn!==t.name)tn=tn.slice(0,-1)+'…';x.fillText(tn,72,210);
+  let y=250;
+  const ph=(photos||[]).slice(0,4);
+  if(ph.length){const gh=420,gw=(W-144-(ph.length-1)*16)/ph.length;ph.forEach((im,i)=>{const X=72+i*(gw+16);x.save();rr(X,y,gw,gh,28);x.clip();const k=Math.max(gw/im.width,gh/im.height);x.drawImage(im,X+(gw-im.width*k)/2,y+(gh-im.height*k)/2,im.width*k,im.height*k);x.restore()});y+=gh+36}
+  x.fillStyle='rgba(255,255,255,.72)';rr(72,y,W-144,250,36);x.fill();x.fillStyle='#0a0a0a';
+  x.font=F(500,32);x.fillText(o.amounts?'Together you spent':'Your trip in numbers',112,y+64);
+  x.font=F(700,o.amounts?104:88);x.fillText(o.amounts?money(s.tot,t):`${s.cnt} expenses`,112,y+170);
+  x.font=F(500,30);x.fillStyle='#333';x.fillText(`${s.n} people · ${s.days} day${s.days===1?'':'s'}${s.km>=1?' · '+Math.round(s.km)+' km':''}${o.amounts&&s.n?' · '+money(Math.round(s.tot/s.n),t)+' each':''}`,112,y+222);
+  y+=280;
+  const facts=[];
+  if(s.top[1])facts.push(['Biggest spend',CATS[s.top[0]][0],`${pct(s.top[1])} of everything${o.amounts?' · '+money(s.top[1],t):''}`]);
+  if(s.payer[1])facts.push(['Paid the most upfront',nm[s.payer[0]],o.amounts?money(s.payer[1],t)+' out of pocket':pct(s.payer[1])+' of the bills']);
+  if(s.big)facts.push(['Priciest single bill',s.big.what||'Something',M(s.big.amount)]);
+  if(s.often&&s.often[1]>1)facts.push(['Always reaching for the wallet',nm[s.often[0]]||s.often[0],`paid ${s.often[1]} times`]);
+  if(s.pd&&s.days>1)facts.push(['Most expensive day',new Date(s.pd[0]).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}),M(s.pd[1])]);
+  if(s.food)facts.push(['Fun fact',`Food ate ${pct(s.food)} of the budget`,s.food/s.tot>.4?'A trip for the stomach 🍜':'Surprisingly disciplined 😇']);
+  const room=H-y-170,fh=Math.min(170,Math.floor(room/Math.max(1,facts.length))-16);
+  facts.slice(0,Math.max(1,Math.floor(room/(fh+16)))).forEach(([a,b,cc])=>{x.fillStyle='rgba(255,255,255,.55)';rr(72,y,W-144,fh,28);x.fill();x.fillStyle='#2b2b2b';x.font=F(500,26);x.fillText(a.toUpperCase(),108,y+fh*.32);
+    x.fillStyle='#0a0a0a';x.font=F(700,44);let bb=String(b);while(x.measureText(bb).width>W-216&&bb.length>3)bb=bb.slice(0,-2);x.fillText(bb,108,y+fh*.32+52);x.font=F(500,28);x.fillStyle='#333';if(fh>130)x.fillText(cc,108,y+fh*.32+96);y+=fh+16});
+  x.globalAlpha=.75;x.fillStyle='#0a0a0a';x.font=F(600,28);x.textAlign='center';x.fillText('Made with PitchIn · kailashamarnath.me/products/PitchIn',W/2,H-70);x.textAlign='left';x.globalAlpha=1;
+  return c;
+}
+function openWrapped(){
+  const t=T();if(!t.expenses.length)return toast('Add a few expenses first.');
+  const o={amounts:true,names:true},photos=[];
+  ask('Trip Wrapped',`<p class="mute">A shareable recap of the trip, sized for stories.</p>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="wAmt" checked style="width:auto"> Show amounts</label>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="wNm" checked style="width:auto"> Show names</label>
+  <label for="wPh">Add up to 4 trip photos (optional)</label><input type="file" id="wPh" accept="image/*" multiple>
+  <img id="wPrev" alt="Trip Wrapped preview" style="width:100%;max-width:300px;display:block;margin:14px auto 0;border-radius:16px;border:1px solid var(--line)">`,'Share',()=>{shareImage(drawWrapped(o,photos),t.name.replace(/[^\w-]+/g,'-').toLowerCase()+'-wrapped.png');return null});
+  const draw=async()=>{try{await document.fonts.ready}catch(e){}$('wPrev').src=drawWrapped(o,photos).toDataURL('image/jpeg',.8)};
+  $('wAmt').onchange=e=>{o.amounts=e.target.checked;draw()};$('wNm').onchange=e=>{o.names=e.target.checked;draw()};
+  $('wPh').onchange=e=>{photos.length=0;const fs=[...e.target.files].slice(0,4);let left=fs.length;fs.forEach(f=>{const im=new Image();im.onload=()=>{photos.push(im);if(--left===0)draw()};im.onerror=()=>{if(--left===0)draw()};im.src=URL.createObjectURL(f)})};
+  draw();
+}
+window.tripTest={commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 setTimeout(checkUpdate,1500);
 }
