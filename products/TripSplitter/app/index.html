@@ -199,20 +199,17 @@ h2{letter-spacing:-.01em}
 /* glass 1.6 */
 :root{--glass:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.06));--gline:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.09));--gshadow:light-dark(0 10px 30px rgba(30,60,90,.14),inset 0 1px 0 #fff,0 8px 32px rgba(0,0,0,.45))}
 body{background:transparent;min-height:100vh}
-body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;background:
- radial-gradient(40vmax 40vmax at 12% 8%,color-mix(in srgb,var(--mint) 90%,transparent),transparent 70%),
- radial-gradient(36vmax 36vmax at 92% 30%,light-dark(rgba(140,180,255,.7),rgba(70,90,220,.4)),transparent 70%),
- radial-gradient(38vmax 38vmax at 30% 95%,light-dark(rgba(255,180,215,.65),rgba(170,60,150,.32)),transparent 70%),light-dark(#e8eef2,#000)}
-@media (prefers-reduced-motion:no-preference){body::before{animation:drift 30s ease-in-out infinite alternate}@keyframes drift{to{transform:translate(3vmax,-2vmax) scale(1.06)}}}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vmax 40vmax at 50% -10%,color-mix(in srgb,var(--mint) 18%,transparent),transparent 70%),light-dark(#f1f4f3,#0b0d0c)}
+
 .card,.ex,.pay,header,nav,dialog,.trip-card,.quick button{background:var(--glass)!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--gline)!important;box-shadow:var(--gshadow)}
 header{color:var(--ink)!important}
 nav{border-width:1px 0 0 0!important}
 @media(min-width:900px){nav{margin:16px 0 16px 12px;border-radius:22px;border-width:1px!important;min-height:calc(100vh - 200px)}}
-nav a.on{background:color-mix(in srgb,var(--mint) 45%,transparent)!important;color:var(--ink)!important}
+nav a.on{background:color-mix(in srgb,var(--mint) 18%,transparent)!important;color:var(--ink)!important}
 dialog{background:light-dark(rgba(255,255,255,.82),rgba(18,22,20,.82))!important}
 dialog::backdrop{background:#0006;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 input,select,textarea{background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.05));border-color:var(--gline)}
-button:not(.ghost):not(.link):not(.danger):not(.trip-card):not(.quick button){background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 70%,#6fa8ff));box-shadow:0 4px 18px color-mix(in srgb,var(--acc) 35%,transparent)}
+button:not(.ghost):not(.link):not(.danger):not(.trip-card):not(.quick button){background:var(--acc);box-shadow:none}
 .card:hover,.ex:hover{transform:translateY(-2px)}
 @media (prefers-reduced-motion:no-preference){.card,.ex{transition:transform .2s}}
 .trip-card,.quick button{color:var(--ink)!important}
@@ -224,7 +221,7 @@ button:not(.ghost):not(.link):not(.danger):not(.trip-card):not(.quick button){ba
 <body>
 <header><div class="wrap">
   <div>
-    <h1 class="apptitle" title="Everyone chips in, nobody chases"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8f5d0"/><stop offset="1" stop-color="#5fd39a"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ec5ff"/><stop offset="1" stop-color="#6a7dff"/></linearGradient></defs><path d="M30 6a26 26 0 0 0 0 52z" fill="url(#lg1)"/><path d="M34 6a26 26 0 0 1 0 52z" fill="url(#lg2)" transform="translate(3 0)"/><path d="M20 22h20M20 30h20M34 22c0 10-6 12-12 12l14 12" stroke="#0a0a0a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
+    <h1 class="apptitle" title="Split group expenses fairly"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b8f5d0"/><circle cx="26" cy="36" r="13" fill="#0a0a0a" opacity=".18"/><circle cx="36" cy="28" r="14" fill="none" stroke="#0a0a0a" stroke-width="4.5"/><path d="M36 21v14M29 28h14" stroke="#0a0a0a" stroke-width="4.5" stroke-linecap="round"/></svg> PitchIn</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
     <div class="big" id="total">₹0</div>
     <small style="color:inherit;opacity:.75">spent on this trip</small><div class="budget" id="budget"></div>
   </div>
@@ -892,7 +889,7 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.7';
+const APP_VERSION='1.7.1';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/TripSplitter/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
