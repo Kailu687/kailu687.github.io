@@ -179,12 +179,28 @@ body.on-home header .wrap{padding-bottom:14px}
 .cam video{width:100%;height:100%;object-fit:cover}
 .cam-frame{position:absolute;inset:18%;border:3px solid #b8f5d0;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 body.ro .ex .tap{cursor:default}
+
+.back{display:none;color:inherit;text-decoration:none;font-weight:600;font-size:14px;opacity:.8;margin-bottom:4px}
+body.in-trip .back{display:inline-block}
+header{background:radial-gradient(120% 140% at 100% 0%,rgba(255,255,255,.55),transparent 60%),var(--field);box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+:root[data-theme=dark] header{background:var(--field)}
+.big{letter-spacing:-.02em}
+.card,.hero-card,.trip-card,.ex,.pay{box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px -16px rgba(0,0,0,.25)}
+.trip-card{transition:transform .15s}.trip-card:active{transform:scale(.98)}
+.trip-card.lg{gap:6px;padding:20px}
+.tc-meta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.quick button{box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.hero-card{background:linear-gradient(135deg,var(--card),var(--bg))}
+nav a.on{box-shadow:inset 0 -2px 0 var(--ink)}
+@media(min-width:900px){nav a.on{box-shadow:inset 3px 0 0 var(--ink)}}
+.ex{transition:background .15s}.ex:hover{background:color-mix(in srgb,var(--card) 80%,var(--field))}
+h2{letter-spacing:-.01em}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div>
-    <h1 class="apptitle">Trip splitter</h1><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
+    <h1 class="apptitle">Trip splitter</h1><a href="#trips" class="back" aria-label="All trips">← Trips</a><div class="tripsel"><span id="roleBadge" class="badge"></span><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
     <div class="big" id="total">₹0</div>
     <small style="color:inherit;opacity:.75">spent on this trip</small><div class="budget" id="budget"></div>
   </div>
@@ -300,7 +316,9 @@ const paidBy=(p,t=T())=>sum(t.expenses.filter(e=>e.payer===p).map(e=>e.amount));
 const shareOf=(p,t=T())=>sum(t.expenses.map(e=>share(e,p)));
 
 /* ---------- ui state ---------- */
-const TABS={home:'Home',expenses:'Expenses',balances:'Balances',settle:'Settle up',people:'People',trip:'Settings'};
+const GTABS={home:'Home',trips:'Trips',teams:'Teams',settings:'Settings'};
+const TTABS={expenses:'Expenses',balances:'Balances',settle:'Settle up',people:'People',trip:'Trip'};
+const TABS={...GTABS,...TTABS};
 let ui=Object.assign({simple:false,q:'',me:''},(()=>{try{return JSON.parse(localStorage.getItem('tripsplit.ui'))||{}}catch(e){return{}}})());
 let tab=(location.hash.slice(1) in TABS)?location.hash.slice(1):'home';
 let undoState=null,toastTimer=null;
@@ -349,7 +367,7 @@ const avatarOf=p=>{if(p&&meName()&&p.toLowerCase()===meName().toLowerCase()){if(
 const av=(p,cls='av')=>{const A=avatarOf(p);if(A)return `<span class="${cls} pic" title="${esc(p)}">${A.photo?`<img src="${A.photo}" alt="">`:charSvg(A.char)}</span>`;const i=Math.max(0,T().people.indexOf(p));return `<span class="${cls}" style="background:${COLS[i%COLS.length]}" title="${esc(p)}">${esc((p.trim()[0]||'?').toUpperCase())}</span>`};
 const avs=ps=>`<span class="avs">${ps.slice(0,6).map(p=>av(p)).join('')}${ps.length>6?`<span class="av" style="background:var(--line)">+${ps.length-6}</span>`:''}</span>`;
 const ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',expenses:'<path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h5"/>',balances:'<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',settle:'<path d="M3 12l5 5L21 4"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',trip:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+const ICON={trips:'<path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18"/>',teams:'<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',expenses:'<path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h5"/>',balances:'<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',settle:'<path d="M3 12l5 5L21 4"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',trip:'<path d="M4 21V4l8 4 8-4v13l-8 4z"/><circle cx="12" cy="12" r="3" opacity="0"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
 const CATS={food:['Food','#ffd6a5','<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 0-3 2-3 5s1 4 3 4v9"/>'],stay:['Stay','#cdb4ff','<path d="M3 20V8M3 14h18v6M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.01"/>'],travel:['Travel','#a0e7ff','<path d="M5 17h14M6 17l1.5-6h9L18 17M8 17v2M16 17v2M9 7h6"/><circle cx="8" cy="14" r=".5"/><circle cx="16" cy="14" r=".5"/>'],fun:['Fun','#ffadad','<path d="M4 9l16-4v4a2 2 0 0 0 0 4v4L4 21v-4a2 2 0 0 0 0-4z"/>'],shop:['Shopping','#caffbf','<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>'],other:['Other','#e5e5e5','<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>']};
 const guessCat=w=>{w=w.toLowerCase();return /lunch|dinner|breakfast|food|dosa|cafe|coffee|tea|snack|restaurant|biryani|drinks|beer|bar|meal|pizza|juice/.test(w)?'food':/hotel|stay|room|hostel|airbnb|resort|homestay/.test(w)?'stay':/taxi|cab|uber|ola|auto|bus|train|flight|fuel|petrol|diesel|toll|parking|bike|rent|ferry|metro/.test(w)?'travel':/ticket|entry|museum|park|show|movie|trek|activity|boat|party/.test(w)?'fun':/shop|souvenir|gift|market|clothes/.test(w)?'shop':'other'};
 const catOf=e=>CATS[e.cat]?e.cat:guessCat(e.what||'');
@@ -379,6 +397,7 @@ function sidePanel(){
   if(!t.people.length)return '';
   return spendCard(t)+`<div class="card"><h3>Where everyone stands</h3>${t.people.map(p=>{const v=n[p]||0;return `<div style="margin-top:12px"><div class="row" style="padding:0;border:0"><span>${esc(p)}</span><b class="${v>0?'pos':v<0?'neg':''}">${v>0?'gets '+money(v):v<0?'owes '+money(-v):'settled'}</b></div><div class="bar"><i style="width:${Math.abs(v)/max*100}%;${v<0?'background:var(--bad)':''}"></i></div></div>`}).join('')}<div class="actions"><a href="#settle" class="mute">Settle up →</a></div></div>`;
 }
+const fmtDay=d=>{const x=new Date(d+'T00:00');return isNaN(x)?d:x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
 function statsCard(){
   const me=store.me.name;if(!me)return '';
   const rows=[];let km=0;
@@ -399,13 +418,25 @@ function statsCard(){
   ${store.teams.length?`<details><summary>By team ▾</summary>${bars(group('team'))}</details>`:''}</div>`;
 }
 const V={
+trips(){
+  const me=store.me.name;
+  const cards=store.trips.slice().sort((a,b)=>(b.u||b.created||0)-(a.u||a.created||0)).map(x=>{const tot=sum(x.expenses.map(e=>e.amount)),mine=x.mine||(x.people.find(p=>me&&p.toLowerCase()===me.toLowerCase())||''),n=mine?net(x)[mine]||0:null,my=mine?sum(x.expenses.map(e=>share(e,mine))):0,days=[...new Set(x.expenses.map(e=>e.day))].sort(),km=tripKm(x);
+    const cats={};x.expenses.forEach(e=>{const k=catOf(e);cats[k]=(cats[k]||0)+e.amount});
+    return `<button type="button" class="trip-card lg" data-trip="${x.id}"><span class="tc-top"><b style="font-size:1.15rem">${esc(x.name)}</b><span class="badge">${ROLE[myRole(x)]}</span></span>
+    <span class="mute" style="font-size:13px">${days.length?fmtDay(days[0])+(days.length>1?' – '+fmtDay(days[days.length-1]):''):'No expenses yet'}</span>
+    <span class="tc-amt">${money(tot,x)}</span>
+    ${tot?`<span class="stack" style="width:100%;margin:4px 0">${Object.entries(cats).map(([k,v])=>`<i style="width:${v/tot*100}%;background:${CATS[k][1]}"></i>`).join('')}</span>`:''}
+    <span class="tc-meta"><span>${avs(x.people)}</span>${km?`<span>${Math.round(km).toLocaleString('en-IN')} km</span>`:''}${mine?`<span>Your share ${money(my,x)}</span>`:''}</span>
+    ${n!==null&&x.expenses.length?`<span class="${n>0?'pos':n<0?'neg':'mute'}" style="font-weight:600">${n>0?'You get back '+money(n,x):n<0?'You owe '+money(-n,x):'You are settled'}</span>`:''}</button>`}).join('');
+  return `<div class="row" style="border:0;margin-top:12px"><h2 style="margin:0">Your trips</h2><span style="display:flex;gap:8px"><button type="button" class="ghost" id="joinBtn">Join</button><button type="button" id="newTrip2">+ New trip</button></span></div><div class="trips">${cards}</div>`;
+},
 home(){
   const me=store.me,ci=me.color||0;
   const prof=`<div class="hero-card">${me.name?av(me.name,'av big-av'):`<span class="av big-av" style="background:var(--field)">?</span>`}<div style="flex:1"><small>${me.name?'Hi,':'Welcome'}</small><h2 style="margin:0">${me.name?esc(me.name):'Set up your profile'}</h2>${me.bio?`<small style="display:block;color:var(--ink)">${esc(me.bio)}</small>`:''}<small>${[me.city?'From '+esc(me.city):'',me.upi?'UPI: '+esc(me.upi):'Add your UPI ID so friends can pay you in one tap'].filter(Boolean).join(' · ')}</small></div><span style="display:flex;flex-direction:column;gap:6px"><button type="button" class="ghost" id="profBtn">${me.name?'Edit':'Set up'}</button>${me.name?'<button type="button" class="ghost" id="myQr">My QR</button>':''}</span></div>`;
   const acts=`<div class="quick"><button type="button" id="newTrip2"><b>+</b>New trip</button><button type="button" id="joinBtn"><b>⌗</b>Join a trip</button><button type="button" id="payLog"><b>₹</b>Pay &amp; log</button></div>`;
   const cards=store.trips.slice().sort((a,b)=>(b.u||b.created||0)-(a.u||a.created||0)).map(x=>{const tot=sum(x.expenses.map(e=>e.amount)),mine=x.mine||(x.people.includes(me.name)?me.name:''),n=mine?net(x)[mine]||0:null;
     return `<button type="button" class="trip-card ${x.id===store.cur?'cur':''}" data-trip="${x.id}"><span class="tc-top"><b>${esc(x.name)}</b><span class="badge">${ROLE[myRole(x)]}</span></span><span class="tc-amt">${money(tot,x)}</span><span class="mute">${x.people.length} people · ${x.expenses.length} expense${x.expenses.length===1?'':'s'}</span>${n!==null?`<span class="${n>0?'pos':n<0?'neg':'mute'}" style="font-weight:600">${n>0?'You get back '+money(n,x):n<0?'You owe '+money(-n,x):'You are settled'}</span>`:''}</button>`}).join('');
-  return `${prof}${acts}${statsCard()}<h2>Your trips</h2><div class="trips">${cards}</div>`;
+  return `${prof}${acts}${statsCard()}<div class="row" style="border:0;margin-top:12px"><h2 style="margin:0">Recent trips</h2><a href="#trips" class="mute">See all →</a></div><div class="trips">${V.trips().split('<div class="trips">')[1].split('</button>').slice(0,3).join('</button>')}${store.trips.length?'</button>':''}</div>`;
 },
 expenses(){
   const t=T();
@@ -462,12 +493,6 @@ trip(){
   <h2>Share this trip</h2>
   <p class="mute">Friends scan the QR with Trip splitter (or open the link) to get a copy. Scan again later to update it; their changes and payments come back the same way.</p>
   <div class="actions"><button type="button" id="shareQr">Show QR and code</button><button type="button" class="ghost" id="joinBtn">Scan or enter a code</button></div>
-  <h2>Appearance</h2>
-  <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
-  <h2>Saved teams</h2>
-  <p class="mute">Save a group once and pick it when you start a trip.</p>
-  ${store.teams.map(x=>row(`<b>${esc(x.name)}</b><small style="display:block">${x.people.map(esc).join(', ')}</small>`,`<span><button type="button" class="link" data-tstats="${x.id}">Stats</button><button type="button" class="link" data-team="${x.id}">Edit</button></span>`)).join('')}
-  <div class="actions"><button type="button" class="ghost" data-team="new">New team</button></div>
   <h2>This trip</h2>
   <div class="split"><div><label for="tname">Trip name</label><input id="tname" value="${esc(t.name)}"></div><div><label for="tcur">Currency symbol</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div></div>
   <h2>Distance travelled</h2>
@@ -478,6 +503,12 @@ trip(){
   <div class="actions"><button type="button" class="${isTracking()?'danger':''}" id="geoBtn">${isTracking()?'Stop tracking':'Start tracking'}</button>${t.km?'<button type="button" class="link" id="geoReset">Reset</button>':''}</div>
   <label for="tbud">Trip budget (optional)</label><input id="tbud" type="number" inputmode="decimal" min="0" value="${t.budget?t.budget/100:''}" placeholder="e.g. 50000">
   <div class="actions"><button type="button" id="newTrip" class="ghost">Start a new trip</button><button type="button" id="delTrip" class="danger">Delete this trip</button></div>
+</div>`;
+},
+settings(){
+  return `<div style="max-width:640px"><h2>Profile</h2><div class="hero-card" style="margin-top:0">${store.me.name?av(store.me.name,'av big-av'):''}<div style="flex:1"><b>${esc(store.me.name||'Not set up')}</b><small style="display:block">${store.me.upi?'UPI: '+esc(store.me.upi):'No UPI ID yet'}</small></div><button type="button" class="ghost" id="profBtn">Edit</button></div>
+  <h2>Appearance</h2>
+  <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
   <h2>Backup and move to another device</h2>
   <div class="banner" style="margin:0 0 12px">Your trips are stored only on this device. <b>Clearing the app's storage, "clear site data" in a browser, or uninstalling deletes them.</b> Clearing just the cache is fine. Updating the Android app keeps everything.</div>
   <p class="mute">Your trips are saved only on this device. Make a backup now and then, and use it to move your trips to the app or another phone or laptop.</p>
@@ -489,7 +520,14 @@ trip(){
   <div class="actions"><button type="button" id="importBtn">Import</button></div>
   <div class="err" id="impErr"></div>
   <p class="mute" style="margin-top:32px">${store.trips.length} trip${store.trips.length>1?'s':''} on this device · ${saveOk?'saved':'not saved'}.</p></div>`;
-}
+},
+teams(){
+  return `<div style="max-width:720px">  <h2>Your teams</h2>
+  <p class="mute">Save a group once and pick it when you start a trip.</p>
+  ${store.teams.map(x=>row(`<b>${esc(x.name)}</b><small style="display:block">${x.people.map(esc).join(', ')}</small>`,`<span><button type="button" class="link" data-tstats="${x.id}">Stats</button><button type="button" class="link" data-team="${x.id}">Edit</button></span>`)).join('')}
+  <div class="actions"><button type="button" class="ghost" data-team="new">New team</button></div>
+</div>`;
+},
 };
 const modeSeg=()=>`<div class="seg" style="margin-top:16px" role="group" aria-label="Settle mode"><button type="button" data-mode="0" class="${ui.simple?'':'on'}">Person to person</button><button type="button" data-mode="1" class="${ui.simple?'on':''}">Fewest payments</button></div>`;
 
@@ -502,8 +540,9 @@ function render(){
   const tot=sum(t.expenses.map(e=>e.amount));
   $('budget').innerHTML=t.budget?`<small style="color:inherit;opacity:.8">${money(tot)} of ${money(t.budget)} budget · ${tot>t.budget?money(tot-t.budget)+' over':money(t.budget-tot)+' left'}</small><div class="bar"><i style="width:${Math.min(100,tot/t.budget*100)}%;${tot>t.budget?'background:#b3261e':''}"></i></div>`:'';
   $('stats').innerHTML=[[t.people.length,'people'],[t.expenses.length,'expenses'],[days,days===1?'day':'days'],[money(open),'still to settle']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
-  $('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg><span>${v}</span></a>`).join('');
-  document.body.classList.toggle('on-home',tab==='home');
+  const inTrip=tab in TTABS;document.body.classList.toggle('in-trip',inTrip);
+  $('nav').innerHTML=Object.entries(inTrip?TTABS:GTABS).map(([k,v])=>`<a href="#${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg><span>${v}</span></a>`).join('');
+  document.body.classList.toggle('on-home',!(tab in TTABS));
   const lastBk=store.lastBackup||0,hasData=store.trips.some(x=>x.expenses.length);
   const banners=(ui.update&&native?`<div class="banner">Version ${esc(ui.update.version)} is out${ui.update.notes?': '+esc(ui.update.notes):''}. Your trips stay as they are. <a class="ghostbtn" href="${esc(ui.update.apk||'https://kailashamarnath.me/products/TripSplitter/trip-splitter.apk')}">Download update</a></div>`:'')+
     (tab==='home'&&hasData&&Date.now()-lastBk>7*864e5?`<div class="banner">Your trips live only on this device. Clearing the app's data or uninstalling deletes them. <button type="button" class="ghostbtn" id="bkNow">Back up now</button></div>`:'');
@@ -729,7 +768,7 @@ document.addEventListener('click',ev=>{
   else if(el.id==='profBtn')editProfile();
   else if(el.id==='myQr')myQr();
   else if(el.id==='scanUser')scanner('Add a friend','Scan the QR on their Home screen (My QR).',addUserCode);
-  else if(el.id==='bkNow'){location.hash='trip';setTimeout(()=>backup(true),100)}
+  else if(el.id==='bkNow'){location.hash='settings';setTimeout(()=>backup(true),100)}
   else if(el.id==='joinBtn')joinTrip();
   else if(el.id==='shareQr')shareTrip();
   else if(el.id==='newTrip2')newTrip();
@@ -826,7 +865,7 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.4';
+const APP_VERSION='1.5';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/TripSplitter/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
