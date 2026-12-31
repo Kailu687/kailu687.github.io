@@ -157,7 +157,7 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
 @media(min-width:900px){.mob{display:none}}@media(max-width:899px){.deskonly{display:none}}
-.tpg{max-width:640px}.tpg .card{margin:0 0 14px}.tpg h3{margin:0 0 6px}.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bgrid>button{width:100%;margin:0}.bgrid label{margin-top:0}
+.tpg{max-width:640px}.bgrid>a{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;box-sizing:border-box}.swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center;margin-bottom:12px}.hero-card h2{line-height:1.2}.hero-card small{line-height:1.4}.tripsel h1,.tripsel select{margin-left:0;padding-left:0}.tpg .card{margin:0 0 14px}.tpg h3{margin:0 0 6px}.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bgrid>button{width:100%;margin:0}.bgrid label{margin-top:0}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}.sm{min-height:36px;padding:6px 14px}
 #liveDot,#roleBadge{white-space:nowrap;flex:none}.tripsel{flex-wrap:nowrap;min-width:0}.tripsel select{flex:1;min-width:0;max-width:none!important}
 .rc{font:700 3rem 'Space Grotesk',Inter,sans-serif;letter-spacing:4px;margin:4px 0}
@@ -595,7 +595,7 @@ settle(){
 
 people(){
   const t=T();
-  return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2>${store.teams.length?`<div class="toolbar" style="margin-top:0;margin-bottom:8px"><select id="loadTeam" aria-label="Add a saved team"><option value="">Add everyone from a saved team…</option>${store.teams.map(x=>`<option value="${x.id}">${esc(x.name)} (${x.people.length})</option>`).join('')}</select></div>`:''}${store.me.name&&!t.people.some(p=>p.toLowerCase()===store.me.name.toLowerCase())&&canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="addMe">+ Add me (${esc(store.me.name)})</button></div>`:''}${canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="scanUser">Scan a friend's QR or code</button></div>`:''}<form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
+  return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2>${store.teams.length?`<div class="toolbar" style="margin-top:0;margin-bottom:8px"><select id="loadTeam" aria-label="Add a saved team"><option value="">Add everyone from a saved team…</option>${store.teams.map(x=>`<option value="${x.id}">${esc(x.name)} (${x.people.length})</option>`).join('')}</select></div>`:''}${store.me.name&&!t.people.some(p=>p.toLowerCase()===store.me.name.toLowerCase())&&canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="addMe">+ Add me (${esc(store.me.name)})</button></div>`:''}${canEdit()?`<div class="bgrid" style="grid-template-columns:1fr;margin:0 0 10px"><button type="button" class="ghost" id="scanUser">Scan a friend's QR or code</button></div>`:''}<form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
   ${t.people.map((p,i)=>{const used=t.expenses.some(e=>e.payer===p||e.for.includes(p))||t.payments.some(x=>x.from===p||x.to===p);
     return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}${t.ids[p]?' <span class="badge" title="Linked to their app">✓ app</span>':''}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span>${t.host===store.device?`<button type="button" class="link" data-role="${i}" title="Tap to change">${p===t.mine?'Host (you)':ROLE[t.roles[p]||'member']}</button>`:''}${canEdit()?`<button type="button" class="link" data-link="${i}">${t.ids[p]?'Relink':'Link app'}</button>`:''}<button type="button" class="link" data-upi="${i}">${upiOf(p)?'UPI ✓':'Add UPI'}</button><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}
   ${t.people.length>1?`<div class="actions"><button type="button" class="ghost" id="saveTeam">${t.team&&store.teams.some(x=>x.id===t.team)?'Update team “'+esc(store.teams.find(x=>x.id===t.team).name)+'”':'Save these people as a team'}</button></div>`:''}</div>`;
@@ -620,19 +620,19 @@ trip(){
 settings(){
   return `<div style="max-width:640px"><h2>Profile</h2><div class="hero-card" style="margin-top:0">${store.me.name?av(store.me.name,'av big-av'):''}<div style="flex:1"><b>${esc(store.me.name||'Not set up')}</b><small style="display:block">${store.me.upi?'UPI: '+esc(store.me.upi):'No UPI ID yet'}</small></div><button type="button" class="ghost" id="profBtn">Edit</button></div>
   <h2>Help</h2>
-  <div class="actions" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">What's new</a></div>
+  <div class="bgrid" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">What's new</a></div>
   <p class="mute">PitchIn version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
   ${PRO.contact?`<h2>PitchIn Pro</h2>
   <div class="hero-card" style="margin-top:0"><div style="flex:1"><b>${isPro()?'Pro unlocked ✓':'Get PitchIn Pro'}</b><small style="display:block">${isPro()?'Thanks for supporting PitchIn.':'Excel export, payment reminders, Wrapped themes. ₹'+PRO.price+' once.'}</small></div><button type="button" class="${isPro()?'ghost':''}" id="proBtn">${isPro()?'Details':'See Pro'}</button></div>`:''}
   <h2>Support PitchIn</h2>
   <div class="hero-card" style="margin-top:0"><div style="flex:1"><b>Enjoying PitchIn?</b><small style="display:block">It's free, with no ads. A small tip keeps it going. UPI: kailash.dak2007@oksbi</small></div><a class="upi" href="upi://pay?pa=kailash.dak2007@oksbi&pn=PitchIn&cu=INR&tn=Chai%20for%20PitchIn">Buy me a chai</a></div>
   <h2>Appearance</h2>
-  <label>Theme colour</label><div class="chips" style="margin-bottom:12px">${ACCENTS.map((x,i)=>`<button type="button" class="sw big ${(store.me.accent||0)===i?'on':''}" data-accset="${i}" style="background:linear-gradient(135deg,${x[1]},${x[3]})" title="${x[0]}" aria-label="${x[0]}"></button>`).join('')}</div>
+  <label>Theme colour</label><div class="swgrid">${ACCENTS.map((x,i)=>`<button type="button" class="sw big ${(store.me.accent||0)===i?'on':''}" data-accset="${i}" style="background:linear-gradient(135deg,${x[1]},${x[3]})" title="${x[0]}" aria-label="${x[0]}"></button>`).join('')}</div>
   <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
   <h2>Backup and move to another device</h2>
   <div class="banner" style="margin:0 0 12px">Your trips are stored only on this device. <b>Clearing the app's storage, "clear site data" in a browser, or uninstalling deletes them.</b> Clearing just the cache is fine. Updating the Android app keeps everything.</div>
   <p class="mute">Your trips are saved only on this device. Make a backup now and then, and use it to move your trips to the app or another phone or laptop.</p>
-  <div class="actions"><button type="button" id="exportBtn">${native?'Share backup file':'Back up this trip'}</button><button type="button" class="ghost" id="exportAll">Back up all trips</button></div>
+  <div class="bgrid"><button type="button" id="exportBtn">${native?'Share backup file':'Back up this trip'}</button><button type="button" class="ghost" id="exportAll">Back up all trips</button></div>
   <h2>Restore or import</h2>
   <p class="mute">Choose a backup file, or paste its text. It is added as a new trip, so nothing you have now is replaced.</p>
   <label for="file">Backup file</label><input id="file" type="file" accept=".json,application/json,text/plain">
@@ -1028,7 +1028,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.6';
+const APP_VERSION='2.1.7';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
