@@ -517,7 +517,7 @@ people(){
   const t=T();
   return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2>${store.teams.length?`<div class="toolbar" style="margin-top:0;margin-bottom:8px"><select id="loadTeam" aria-label="Add a saved team"><option value="">Add everyone from a saved team…</option>${store.teams.map(x=>`<option value="${x.id}">${esc(x.name)} (${x.people.length})</option>`).join('')}</select></div>`:''}${store.me.name&&!t.people.some(p=>p.toLowerCase()===store.me.name.toLowerCase())&&canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="addMe">+ Add me (${esc(store.me.name)})</button></div>`:''}${canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="scanUser">Scan a friend's QR or code</button></div>`:''}<form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
   ${t.people.map((p,i)=>{const used=t.expenses.some(e=>e.payer===p||e.for.includes(p))||t.payments.some(x=>x.from===p||x.to===p);
-    return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}${t.ids[p]?' <span class="badge" title="Linked to their app">✓ app</span>':''}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span>${t.host===store.device?`<button type="button" class="link" data-role="${i}" title="Tap to change">${p===t.mine?'Host (you)':ROLE[t.roles[p]||'member']}</button>`:''}<button type="button" class="link" data-upi="${i}">${upiOf(p)?'UPI ✓':'Add UPI'}</button><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}
+    return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}${t.ids[p]?' <span class="badge" title="Linked to their app">✓ app</span>':''}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span>${t.host===store.device?`<button type="button" class="link" data-role="${i}" title="Tap to change">${p===t.mine?'Host (you)':ROLE[t.roles[p]||'member']}</button>`:''}${canEdit()?`<button type="button" class="link" data-link="${i}">${t.ids[p]?'Relink':'Link app'}</button>`:''}<button type="button" class="link" data-upi="${i}">${upiOf(p)?'UPI ✓':'Add UPI'}</button><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}
   ${t.people.length>1?`<div class="actions"><button type="button" class="ghost" id="saveTeam">${t.team&&store.teams.some(x=>x.id===t.team)?'Update team “'+esc(store.teams.find(x=>x.id===t.team).name)+'”':'Save these people as a team'}</button></div>`:''}</div>`;
 },
 trip(){
@@ -561,7 +561,7 @@ settings(){
 teams(){
   return `<div style="max-width:720px">  <h2>Your teams</h2>
   <p class="mute">Save a group once and pick it when you start a trip.</p>
-  ${store.teams.map(x=>row(`<b>${esc(x.name)}</b><small style="display:block">${x.people.map(esc).join(', ')}</small>`,`<span><button type="button" class="link" data-tstats="${x.id}">Stats</button><button type="button" class="link" data-team="${x.id}">Edit</button></span>`)).join('')}
+  ${store.teams.map(x=>row(`<b>${esc(x.name)}</b><small style="display:block">${x.people.map(esc).join(', ')}</small>`,`<span><button type="button" class="link" data-tstats="${x.id}">Stats</button><button type="button" class="link" data-tlink="${x.id}">Codes${x.ids&&Object.keys(x.ids).length?' ('+Object.keys(x.ids).length+')':''}</button><button type="button" class="link" data-team="${x.id}">Edit</button></span>`)).join('')}
   <div class="actions"><button type="button" class="ghost" data-team="new">New team</button></div>
 </div>`;
 },
@@ -783,7 +783,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-tstats],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
+  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -816,10 +816,12 @@ document.addEventListener('click',ev=>{
   else if(ds.unstop!==undefined){t.stops.splice(+ds.unstop,1);commit('Removed.')}
   else if(el.id==='geoReset'){t.km=0;commit('Distance reset.')}
   else if(ds.upi!==undefined){const p=t.people[ds.upi];ask('UPI ID for '+p,`<p class="mute">Friends can then pay ${esc(p)} straight from Settle up with any UPI app.</p><label for="upiv">UPI ID</label><input id="upiv" value="${esc(upiOf(p))}" placeholder="name@okbank" autocomplete="off">`,'Save',()=>{const v=$('upiv').value.trim();if(v&&!/^[\w.-]+@[\w.-]+$/.test(v))return 'That doesn\u2019t look like a UPI ID (name@bank).';store.upi=store.upi||{};if(v)store.upi[p]=v;else delete store.upi[p];commit('Saved.')})}
-  else if(el.id==='saveTeam'){const tm=store.teams.find(x=>x.id===t.team);if(tm){tm.people=[...t.people];commit('Team updated.')}else editTeam(null,[...t.people])}
+  else if(el.id==='saveTeam'){const tm=store.teams.find(x=>x.id===t.team);if(tm){tm.people=[...t.people];tm.ids=Object.assign({},tm.ids||{},t.ids||{});commit('Team updated.')}else editTeam(null,[...t.people])}
   else if(ds.tstats)teamStats(store.teams.find(x=>x.id===ds.tstats));
   else if(ds.team)editTeam(ds.team==='new'?null:store.teams.find(x=>x.id===ds.team));
   else if(ds.accset!=null){store.me.accent=+ds.accset;persist();applyAccent();render()}
+  else if(ds.link!=null)linkFromTrip(+ds.link);
+  else if(ds.tlink){const tm=store.teams.find(x=>x.id===ds.tlink);if(tm)linkTeam(tm)}
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
   else if(el.id==='newTrip')newTrip();
@@ -843,7 +845,7 @@ document.addEventListener('change',ev=>{
   const el=ev.target,t=T();
   if(el.dataset.paid){const e=t.expenses.find(x=>x.id===el.dataset.paid),p=el.dataset.p&&(()=>{const d=document.createElement('div');d.innerHTML=el.dataset.p;return d.textContent})();
     ui.open=e.id;e.paid=(e.paid||[]).filter(x=>x!==p);if(el.checked)e.paid.push(p);commit(el.checked?p+' paid back.':'Updated.')}
-  if(el.id==='loadTeam'&&el.value){const tm=store.teams.find(x=>x.id===el.value);const add=tm.people.filter(p=>!t.people.some(q=>q.toLowerCase()===p.toLowerCase()));t.people.push(...add);t.team=tm.id;commit(add.length?`Added ${add.length} from ${tm.name}.`:'Everyone is already here.')}
+  if(el.id==='loadTeam'&&el.value){const tm=store.teams.find(x=>x.id===el.value);const add=tm.people.filter(p=>!t.people.some(q=>q.toLowerCase()===p.toLowerCase()));t.people.push(...add);t.ids=Object.assign({},tm.ids||{},t.ids||{});t.team=tm.id;commit(add.length?`Added ${add.length} from ${tm.name}.`:'Everyone is already here.')}
   if(el.id==='per'){ui.per=el.value;render()}
   if(el.id==='me'){ui.me=el.value;saveUi();render()}
   if(el.id==='tname'){t.name=el.value.trim()||'My trip';commit('Saved.')}
@@ -927,7 +929,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0';
+const APP_VERSION='2.0.1';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
@@ -1058,6 +1060,20 @@ async function myQr(){
   const me=store.me,code=userCode();let qr='';try{await loadLib('lib/qrcode.js');const q=qrcode(0,'M');q.addData(code);q.make();qr=q.createSvgTag({cellSize:4,margin:4,scalable:true})}catch(e){}
   ask('My QR',`<div style="display:flex;align-items:center;gap:12px;justify-content:center">${av(me.name,'av big-av')}<div><b>${esc(me.name)}</b><div class="mute">Your code: <b style="font:700 1.2rem 'Space Grotesk',sans-serif;letter-spacing:.08em;color:var(--ink)">${me.id}</b></div></div></div>${qr?`<div class="qrbox">${qr}</div>`:''}<p class="mute" style="text-align:center">The host scans this (People → Scan a friend's QR) or types your code. When you join their trip, you're matched to your name automatically.</p>`,'Done',()=>null);
 }
+
+function parseUserCode(txt){txt=(txt||'').trim();const m=txt.match(/^TSU\.([A-Z0-9]{6})\.([^.]*)\.?([\w-]*)/);if(m){let ch=null;try{ch=JSON.parse(new TextDecoder().decode(ub64(m[3])))}catch(e){}return {id:m[1],name:decodeURIComponent(m[2]),ch}}if(/^[A-Za-z0-9]{6}$/.test(txt))return {id:txt.toUpperCase()};return null}
+function linkPerson(name,id,ch,teamIds){/* set a person's app code everywhere they appear in related trips and teams */
+  const teams=store.teams.filter(tm=>tm.people.includes(name)&&(teamIds||[]).includes(tm.id));
+  teams.forEach(tm=>{tm.ids=tm.ids||{};Object.keys(tm.ids).forEach(k=>{if(tm.ids[k]===id)delete tm.ids[k]});tm.ids[name]=id});
+  const tids=teams.map(x=>x.id);const changed=[];
+  store.trips.forEach(t=>{if(!t.people.includes(name))return;if(!(t.id===store.cur&&!teamIds)&&!tids.includes(t.team))return;if(!canEdit(t))return;t.ids=t.ids||{};Object.keys(t.ids).forEach(k=>{if(t.ids[k]===id)delete t.ids[k]});t.ids[name]=id;t.u=Date.now();changed.push(t)});
+  if(ch&&Object.keys(ch).length){store.avs=store.avs||{};store.avs[name]=ch}
+  changed.forEach(t=>{if(t.room&&t.id!==store.cur)pushSoon(t)});return changed.length+teams.length}
+function linkFromTrip(i){const t=T(),p=t.people[i];scanner('Link '+p+'\u2019s app','Scan '+p+'\u2019s QR from Home \u2192 My QR in their app, or paste their 6-character code.',txt=>{const u=parseUserCode(txt);if(!u)return toast('That isn\u2019t a PitchIn user QR or code.');
+  linkPerson(p,u.id,u.ch,t.team?[t.team]:[]);if(!t.ids[p]){t.ids[p]=u.id}commit(p+' is linked. They\u2019ll be matched when they join.')})}
+function linkTeam(tm){ask('Link app codes · '+tm.name,`<p class="mute">Type each person\u2019s 6-character code from Home \u2192 My QR in their app. Linked people are matched automatically when they join a trip, and trips with this team update too.</p>${tm.people.map((p,i)=>`<label for="lk${i}">${esc(p)}</label><input id="lk${i}" maxlength="6" autocapitalize="characters" placeholder="e.g. K7P2QX" value="${esc((tm.ids||{})[p]||'')}" style="text-transform:uppercase">`).join('')}`,'Save codes',()=>{
+  for(let i=0;i<tm.people.length;i++){const v=$('lk'+i).value.trim();if(v&&!/^[A-Za-z0-9]{6}$/.test(v))return tm.people[i]+'\u2019s code should be 6 letters or numbers.'}
+  let n=0;tm.people.forEach((p,i)=>{const v=$('lk'+i).value.trim().toUpperCase();if(v&&(tm.ids||{})[p]!==v){linkPerson(p,v,null,[tm.id]);n++}});commit(n?'Codes saved for '+n+(n>1?' people.':' person.'):'No changes.')})}
 function addUserCode(txt){
   txt=txt.trim();const t=T();if(!canEdit())return toast('Only the host and co-hosts can add people.');
   let id='',name='',ch=null;const m=txt.match(/^TSU\.([A-Z0-9]{6})\.([^.]*)\.?([\w-]*)/);
@@ -1084,7 +1100,7 @@ function editTeam(tm,preset){
 }
 function newTrip(){ask('New trip',`<label for="nt">Trip name</label><input id="nt" placeholder="Goa, December"><label for="ntt">Who's going?</label><select id="ntt">${store.teams.map(x=>`<option value="${x.id}">Team: ${esc(x.name)} (${x.people.length})</option>`).join('')}<option value="same">Same people as ${esc(T().name)}</option><option value="none">I'll add people</option></select><small>You can add or remove people for this trip afterwards.</small>`,'Create trip',()=>{
   const n=$('nt').value.trim();if(!n)return 'Give the trip a name.';const t=blankTrip(n);const w=$('ntt').value,tm=store.teams.find(x=>x.id===w);
-  if(tm){t.people=[...tm.people];t.team=tm.id}else if(w==='same')t.people=[...T().people];t.cur=T().cur;
+  if(tm){t.people=[...tm.people];t.team=tm.id;t.ids=Object.assign({},tm.ids||{})}else if(w==='same')t.people=[...T().people];t.cur=T().cur;
   store.trips.push(t);store.cur=t.id;tab=t.people.length>1?'expenses':'people';location.hash=tab;commit('Trip created.')})}
 $('fab').onclick=()=>openExpense();
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h in TABS){tab=h;render();scrollTo(0,0)}});
