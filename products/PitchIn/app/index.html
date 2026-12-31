@@ -228,6 +228,20 @@ h2{letter-spacing:-.01em}
 .quick button b{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 6px;border-radius:12px;background:color-mix(in srgb,var(--mint) 22%,transparent);font-size:20px}
 .empty{background:var(--glass);border:1px dashed var(--gline);border-radius:22px;padding:40px 20px;margin-top:20px}
 .live-on{color:#1d7a4a!important;background:rgba(255,255,255,.7)!important}.live-off,.live-err{opacity:.7}
+
+/* desktop polish 2.0.3 */
+@media(min-width:900px){
+  body{padding:16px 20px 0}
+  header{max-width:1280px;margin:0 auto 16px!important;border-radius:26px!important}
+  header .wrap{padding-left:24px!important;padding-right:24px;max-width:none}
+  .shell{max-width:1280px;margin:0 auto;grid-template-columns:232px minmax(0,1fr);gap:20px}
+  .shell>main>.wrap,.shell main .wrap{padding:0;max-width:none}
+  nav{margin:0!important;top:16px!important;min-height:auto!important;padding:14px 10px!important}
+  nav a{border-radius:14px}
+  .quick button{transition:transform .2s,box-shadow .2s}.quick button:hover,.trip-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.1)}
+  .hero-card{padding:24px 28px!important}
+  .fab{right:max(24px,calc((100vw - 1280px)/2 + 24px))}
+}
 </style>
 </head>
 <body>
@@ -929,7 +943,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.2';
+const APP_VERSION='2.0.3';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
