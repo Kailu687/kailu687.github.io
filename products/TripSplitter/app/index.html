@@ -161,6 +161,7 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 .pk{margin-top:10px}.pk small{display:block;margin-bottom:4px}
 .sw{min-height:34px;min-width:34px;padding:4px 10px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;font-size:13px}
 .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.sw.txt.on{background:var(--acc);color:var(--accink)}
 .sw.big{width:44px;height:44px;padding:0}
 .banner{background:var(--field);color:var(--fieldink);border-radius:16px;padding:12px 14px;margin-top:14px;font-size:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -209,13 +210,23 @@ nav a.on{background:color-mix(in srgb,var(--mint) 18%,transparent)!important;col
 dialog{background:light-dark(rgba(255,255,255,.82),rgba(18,22,20,.82))!important}
 dialog::backdrop{background:#0006;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 input,select,textarea{background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.05));border-color:var(--gline)}
-button:not(.ghost):not(.link):not(.danger):not(.trip-card):not(.quick button){background:var(--acc);box-shadow:none}
 .card:hover,.ex:hover{transform:translateY(-2px)}
 @media (prefers-reduced-motion:no-preference){.card,.ex{transition:transform .2s}}
 .trip-card,.quick button{color:var(--ink)!important}
 .quick button b{color:var(--acc)}
 .toast{background:light-dark(rgba(20,20,20,.85),rgba(240,240,240,.9))!important}
 .logo{width:30px;height:30px;flex:none;vertical-align:middle}
+
+/* website feel 1.9 */
+.hero-card,body.in-trip header{background:linear-gradient(135deg,var(--mint),var(--mint2,#9ec5ff))!important;color:#0a0a0a!important;border:0!important;box-shadow:0 12px 40px color-mix(in srgb,var(--mint) 30%,transparent)!important}
+.hero-card small,body.in-trip header small,body.in-trip header .back,body.in-trip header select,body.in-trip header .stats small{color:#0a0a0a!important;opacity:.75}
+body.in-trip header .big,body.in-trip header b,.hero-card h2{color:#0a0a0a!important}
+.hero-card button.ghost{background:#0a0a0a;color:#fff;border:0}
+.hero-card .big-av{box-shadow:0 0 0 4px rgba(255,255,255,.6)}
+body.in-trip header .big{font-size:clamp(2.6rem,10vw,3.6rem);letter-spacing:-.02em}
+h2{letter-spacing:-.01em}
+.quick button b{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 6px;border-radius:12px;background:color-mix(in srgb,var(--mint) 22%,transparent);font-size:20px}
+.empty{background:var(--glass);border:1px dashed var(--gline);border-radius:22px;padding:40px 20px;margin-top:20px}
 </style>
 </head>
 <body>
@@ -891,7 +902,7 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.9';
+const APP_VERSION='1.9.1';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/TripSplitter/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
