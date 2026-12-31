@@ -507,6 +507,9 @@ trip(){
 },
 settings(){
   return `<div style="max-width:640px"><h2>Profile</h2><div class="hero-card" style="margin-top:0">${store.me.name?av(store.me.name,'av big-av'):''}<div style="flex:1"><b>${esc(store.me.name||'Not set up')}</b><small style="display:block">${store.me.upi?'UPI: '+esc(store.me.upi):'No UPI ID yet'}</small></div><button type="button" class="ghost" id="profBtn">Edit</button></div>
+  <h2>Help</h2>
+  <div class="actions" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/TripSplitter/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/TripSplitter/versions.html" target="_blank" rel="noopener">What's new</a></div>
+  <p class="mute">Trip splitter version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
   <h2>Appearance</h2>
   <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
   <h2>Backup and move to another device</h2>

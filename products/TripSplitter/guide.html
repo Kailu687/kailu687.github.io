@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use · Trip splitter</title>
+<meta name="description" content="The team travel app for splitting trip money. Log expenses day by day, scan bills and split them by dish, share the trip by QR, and settle up with UPI. Free, offline, no account.">
+<meta property="og:title" content="Trip splitter: the group chat for trip money">
+<meta property="og:description" content="Log expenses, scan bills, split by dish, share by QR and settle with UPI. Web and Android.">
+<meta property="og:url" content="https://kailashamarnath.me/products/TripSplitter/">
+<meta property="og:image" content="https://kailashamarnath.me/products/TripSplitter/img/home.jpg">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--mint:#b8f5d0;--ink:#0a0a0a;--mute:#555;--card:#f4f4f4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.08}
+a{color:inherit}
+.wrap{max-width:1180px;margin:auto;padding:0 20px}
+header{background:var(--mint);position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;padding-top:20px;gap:16px}
+.top a{text-decoration:none;font-weight:600}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.15rem "Space Grotesk",sans-serif}
+.brand img{width:36px;height:36px;border-radius:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;padding:48px 20px 0}
+h1{font-size:clamp(2.6rem,6.4vw,4.4rem)}
+.lead{font-size:1.2rem;max-width:30em;margin:18px 0 28px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:14px 24px;border-radius:14px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600}
+.btn.alt{background:#fff;color:var(--ink)}
+.note{margin-top:14px;font-size:14px;opacity:.75}
+.fan{position:relative;height:560px}
+.fan img{position:absolute;width:250px;border-radius:30px;border:8px solid var(--ink);box-shadow:0 30px 60px rgba(0,0,0,.25);background:#fff}
+.fan img:nth-child(1){left:2%;top:90px;transform:rotate(-8deg)}
+.fan img:nth-child(2){left:30%;top:20px;z-index:2}
+.fan img:nth-child(3){right:0;top:100px;transform:rotate(8deg)}
+.strip{background:var(--ink);color:#fff;padding:18px 0;font:600 15px Inter,sans-serif}
+.strip .wrap{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+section{padding:80px 0}
+.sec-h{max-width:640px}
+.sec-h h2{font-size:clamp(2rem,4vw,2.8rem)}
+.sec-h p{color:var(--mute);font-size:1.1rem}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
+.step{background:var(--card);border-radius:22px;padding:26px}
+.step b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--mint);font:700 20px "Space Grotesk",sans-serif;margin-bottom:14px}
+.step h3{font-size:1.25rem;margin-bottom:6px}.step p{margin:0;color:var(--mute)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:40px 0}
+.feat.rev .shot{order:2}
+.shot{justify-self:center;width:min(300px,80vw);border-radius:34px;border:9px solid var(--ink);overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.18)}
+.shot img{display:block;width:100%}
+.feat h3{font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:12px}
+.feat ul{padding-left:1.1em;color:var(--mute)}.feat li{margin:6px 0}
+.tag{display:inline-block;background:var(--mint);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:32px}
+.f{background:var(--card);border-radius:20px;padding:22px}
+.f h3{font-size:1.1rem;margin-bottom:6px}.f p{margin:0;color:var(--mute);font-size:15.5px}
+.cta{background:var(--mint);border-radius:32px;padding:56px 32px;text-align:center}
+.cta h2{font-size:clamp(2rem,4.5vw,3rem);margin-bottom:12px}
+.cta .btns{justify-content:center;margin-top:24px}
+details{border-bottom:1px solid #e5e5e5;padding:16px 0}
+summary{cursor:pointer;font-weight:600;font-size:1.05rem}
+details p{color:var(--mute);margin:10px 0 0}
+footer{padding:40px 0 56px;color:var(--mute)}
+@media(max-width:860px){.hero,.feat{grid-template-columns:1fr}.feat.rev .shot{order:0}.fan{height:420px}.fan img{width:190px}.steps{grid-template-columns:1fr}section{padding:56px 0}}
+@media(max-width:480px){.fan{height:360px}.fan img{width:160px;border-width:6px;border-radius:22px}}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px}
+.tabs a.on{background:var(--ink);color:#fff}
+.doc{max-width:800px;padding:40px 20px 80px}
+.doc h2{font-size:1.7rem;margin:44px 0 10px}.doc h3{font-size:1.15rem;margin:22px 0 6px}
+.doc p,.doc li{color:#333}.doc ol,.doc ul{padding-left:1.2em}.doc li{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.toc a{background:var(--card);padding:6px 12px;border-radius:999px;text-decoration:none;font-size:14px}
+.ver{border-left:4px solid var(--mint);padding:4px 0 4px 18px;margin:28px 0}
+.ver h3{margin:0 0 4px;font-size:1.3rem}.ver .d{color:var(--mute);font-size:14px}
+.tip{background:var(--mint);border-radius:14px;padding:12px 16px;margin:14px 0}
+</style>
+</head>
+<body>
+<header style="padding-bottom:18px"><div class="wrap top"><a class="brand" href="./" style="text-decoration:none"><img src="icon-192.png" alt="">Trip splitter</a><nav class="tabs"><a href="./" class="">Overview</a><a href="guide.html" class="on">How to use</a><a href="versions.html" class="">Versions</a></nav></div></header><main class="wrap doc"><h1 style="font-size:clamp(2.2rem,5vw,3.2rem)">How to use Trip splitter</h1>
+<p>Everything you need, from installing to settling up. Works the same in the Android app and the browser.</p>
+<div class="toc"><a href="#install">Install</a><a href="#profile">Profile</a><a href="#trip">Start a trip</a><a href="#people">People and roles</a><a href="#expenses">Add expenses</a><a href="#scan">Scan a bill</a><a href="#share">Share with friends</a><a href="#settle">Settle up</a><a href="#trust">Check the maths</a><a href="#teams">Teams</a><a href="#distance">Distance</a><a href="#stats">Stats</a><a href="#backup">Backup and safety</a></div>
+<h2 id="install">1. Install</h2><ol><li>On your Android phone, open this site and tap <b>Download for Android</b>.</li><li>Open the downloaded file. If asked, allow installs from your browser, then tap Install.</li><li>On iPhone or a laptop, just use <a href="app/">the browser version</a>.</li></ol>
+<div class="tip">Updates: the app tells you when a new version is out. Installing it over the old one keeps all your trips.</div>
+<h2 id="profile">2. Set up your profile</h2><ol><li>On <b>Home</b>, tap <b>Set up</b> (or Edit).</li><li>Build your character (skin, hair, glasses, cap, top, background) or pick a photo.</li><li>Add your name, a bio, home city and <b>UPI ID</b>, so friends can pay you in one tap.</li><li>Pick an app colour. The whole app changes to match.</li></ol>
+<p><b>My QR</b> on Home shows your personal QR and 6-character code. Friends use it to add you to their trips.</p>
+<h2 id="trip">3. Start a trip</h2><ol><li>Tap <b>New trip</b> on Home or Trips.</li><li>Name it and choose who's going: a saved team, the same people as another trip, or add people later.</li><li>Tap the trip card to open it. Its bottom bar shows <b>Expenses · Balances · Settle up · People · Trip</b>. "← Trips" takes you back.</li></ol>
+<h2 id="people">4. People and roles</h2><ul><li><b>People</b> tab: add names, rename, add a UPI ID for each person, or tap <b>Scan a friend's QR or code</b> to add someone linked to their app (marked ✓ app).</li><li>Roles (tap to change): <b>Host</b> (you, edits everything), <b>Co-host</b> (edits everything), <b>Member</b> (adds and edits their own expenses), <b>Viewer</b> (view only).</li><li><b>Save these people as a team</b> to reuse them next time.</li></ul>
+<h2 id="expenses">5. Add expenses</h2><ol><li>Tap <b>+ Add expense</b>.</li><li>Type what it was. The category is picked for you (food, stay, travel, fun, shopping, other), and you can change it.</li><li>Enter the amount and date, and choose who paid.</li><li>Choose how it's shared: <b>Equally</b> (tick people), <b>Exact amounts</b> (type each share), or <b>By item</b> after a bill scan.</li><li>Tap an expense later to edit or delete it. Delete has an Undo.</li><li>If someone paid their share back on the spot, open <b>Paid back</b> under the expense and tick them.</li></ol>
+<h2 id="scan">6. Scan a bill and split by dish</h2><ol><li>In Add expense, tap <b>Scan a bill</b> and take or choose a photo.</li><li>It reads the total, date, place and items on your phone, with no internet needed.</li><li><b>By item</b> opens: tick who had each dish. Tax and service charge are shared in proportion.</li><li>Check the numbers, then save.</li></ol>
+<div class="tip">Clear, flat, well-lit photos read best. Handwritten bills may need fixing by hand.</div>
+<h2 id="share">7. Share the trip with friends</h2><ol><li>Open the trip → <b>Settle up</b> → <b>Share trip (QR)</b>, or <b>Trip</b> → Show QR and code.</li><li>Friends open the app → <b>Join a trip</b> and scan it (or paste the code or link).</li><li>Friends you linked with their personal QR are matched to their name automatically. Others pick their name, or tap "I'm not on the list".</li><li>When friends add expenses or mark payments, they share their QR back and you scan it. Everything merges, and nothing is duplicated.</li></ol>
+<h2 id="settle">8. Settle up</h2><ul><li><b>Settle up</b> shows who pays whom: <b>Person to person</b> or <b>Fewest payments</b>.</li><li><b>Pay by UPI</b> opens GPay, PhonePe or Paytm with the amount filled in (needs the receiver's UPI ID).</li><li><b>Mark paid</b> records it. A member's "paid" waits for the host to <b>Confirm</b>.</li><li><b>Record a part payment</b> for partial amounts.</li><li><b>Share as image</b> sends a summary card to the group.</li><li><b>Pay &amp; log</b> on Home: scan a shop's UPI QR, choose the trip, pay, and it's saved as an expense.</li></ul>
+<h2 id="trust">9. Check the maths</h2><p>At the top of <b>Balances</b>, a check confirms that all shares add up to the trip total and all balances add up to zero. Under each person, <b>Show the maths</b> lists every line behind their balance.</p>
+<h2 id="teams">10. Teams</h2><p>The <b>Teams</b> tab lists your saved groups. Edit members any time, and tap <b>Stats</b> to see what the team spent together, on each trip, on what, and who paid most.</p>
+<h2 id="distance">11. Distance travelled</h2><ul><li>Open a trip → <b>Trip</b> → <b>Start tracking</b>. In the Android app it keeps counting by GPS even when closed, while a notification shows. Stop it when the trip ends to save battery.</li><li>Or add your <b>route</b> (e.g. Bangalore → Goa → Gokarna) and it adds up the approximate road distance.</li></ul>
+<h2 id="stats">12. Your stats</h2><p>Home → <b>Your spending</b>: choose All time, a year or a month to see your share, number of trips, total distance, and breakdowns by category, trip and team.</p>
+<h2 id="backup">13. Backup and data safety</h2><ul><li>Your trips are stored only on your device. There's no account and no server.</li><li><b>Clearing the app's storage, "clear site data" in a browser, or uninstalling deletes your trips.</b> Clearing only the cache is fine.</li><li>Settings → <b>Back up all trips</b> saves a file (or copies the text). Use <b>Restore or import</b> to bring it back on any device. Imports are added as new trips and never overwrite.</li><li>Home reminds you if you haven't backed up in a week.</li></ul></main><footer class="wrap">Made by <a href="/">Kailash Amarnath</a></footer>
+</body>
+</html>
