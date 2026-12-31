@@ -199,7 +199,7 @@ h2{letter-spacing:-.01em}
 /* glass 1.6 */
 :root{--glass:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.06));--gline:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.09));--gshadow:light-dark(0 10px 30px rgba(30,60,90,.14),inset 0 1px 0 #fff,0 8px 32px rgba(0,0,0,.45))}
 body{background:transparent;min-height:100vh}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vmax 40vmax at 50% -10%,color-mix(in srgb,var(--mint) 18%,transparent),transparent 70%),light-dark(#f1f4f3,#0b0d0c)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(50vmax 35vmax at 15% -10%,color-mix(in srgb,var(--mint) 20%,transparent),transparent 70%),radial-gradient(50vmax 35vmax at 90% -5%,color-mix(in srgb,var(--mint2,#9ec5ff) 14%,transparent),transparent 70%),light-dark(#f1f4f3,#0b0d0c)}
 
 .card,.ex,.pay,header,nav,dialog,.trip-card,.quick button{background:var(--glass)!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--gline)!important;box-shadow:var(--gshadow)}
 header{color:var(--ink)!important}
@@ -532,6 +532,7 @@ settings(){
   <div class="actions" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/TripSplitter/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/TripSplitter/versions.html" target="_blank" rel="noopener">What's new</a></div>
   <p class="mute">PitchIn version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
   <h2>Appearance</h2>
+  <label>Theme colour</label><div class="chips" style="margin-bottom:12px">${ACCENTS.map((x,i)=>`<button type="button" class="sw big ${(store.me.accent||0)===i?'on':''}" data-accset="${i}" style="background:linear-gradient(135deg,${x[1]},${x[3]})" title="${x[0]}" aria-label="${x[0]}"></button>`).join('')}</div>
   <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
   <h2>Backup and move to another device</h2>
   <div class="banner" style="margin:0 0 12px">Your trips are stored only on this device. <b>Clearing the app's storage, "clear site data" in a browser, or uninstalling deletes them.</b> Clearing just the cache is fine. Updating the Android app keeps everything.</div>
@@ -769,7 +770,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-tstats],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],summary');
+  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-tstats],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -805,6 +806,7 @@ document.addEventListener('click',ev=>{
   else if(el.id==='saveTeam'){const tm=store.teams.find(x=>x.id===t.team);if(tm){tm.people=[...t.people];commit('Team updated.')}else editTeam(null,[...t.people])}
   else if(ds.tstats)teamStats(store.teams.find(x=>x.id===ds.tstats));
   else if(ds.team)editTeam(ds.team==='new'?null:store.teams.find(x=>x.id===ds.team));
+  else if(ds.accset!=null){store.me.accent=+ds.accset;persist();applyAccent();render()}
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
   else if(el.id==='newTrip')newTrip();
@@ -849,8 +851,8 @@ document.addEventListener('submit',ev=>{
     t.people.push(n);commit(n+' added.');setTimeout(()=>$('pname')&&$('pname').focus(),0)}
 });
 /* ---------- profile ---------- */
-const ACCENTS=[['Mint','#b8f5d0','#0c1f15'],['Peach','#ffd6a5','#2a1a08'],['Lavender','#d9ccff','#1a1430'],['Sky','#bfe9ff','#0a1d2a'],['Coral','#ffc2bd','#2b0f0d'],['Lemon','#fbf3a6','#24220a']];
-function applyAccent(){const a=ACCENTS[store.me.accent||0],r=document.documentElement.style;r.setProperty('--mint',a[1]);r.setProperty('--field',`light-dark(${a[1]},${a[2]})`);r.setProperty('--fieldink',`light-dark(#0a0a0a,${a[1]})`);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[1]}
+const ACCENTS=[['Mint','#b8f5d0','#0c1f15','#9ec5ff'],['Peach','#ffd6a5','#2a1a08','#ffb3c7'],['Lavender','#d9ccff','#1a1430','#ffc2e6'],['Sky','#bfe9ff','#0a1d2a','#c9b8ff'],['Coral','#ffc2bd','#2b0f0d','#ffe08a'],['Lemon','#fbf3a6','#24220a','#b8f5d0'],['Ocean','#a8e6e1','#0a2120','#7fa8ff'],['Rose','#ffc7dc','#2a0d18','#d9ccff']];
+function applyAccent(){const a=ACCENTS[store.me.accent||0],r=document.documentElement.style;r.setProperty('--mint',a[1]);r.setProperty('--mint2',a[3]);r.setProperty('--field',`light-dark(${a[1]},${a[2]})`);r.setProperty('--fieldink',`light-dark(#0a0a0a,${a[1]})`);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[1]}
 function editProfile(){
   const me=store.me,ch=Object.assign({s:0,h:0,c:0,a:0,t:0,bg:me.color||0},me.char||{});let photo=me.photo||'',mode=photo?'photo':'char';
   const pick=(k,n,lab,sw)=>`<div class="pk"><small>${lab}</small><div class="chips">${Array.from({length:n},(_,i)=>`<button type="button" class="sw ${sw?'':'txt'} ${ch[k]===i?'on':''}" data-ck="${k}" data-cv="${i}" ${sw?`style="background:${sw[i]}"`:''}>${sw?'':['Short','Long','Bun','Spiky','None'][i]}</button>`).join('')}</div></div>`;
@@ -889,7 +891,7 @@ async function unpack(code){
   const ds=new DecompressionStream('deflate-raw');return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text());
 }
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-const APP_VERSION='1.7.1';
+const APP_VERSION='1.8';
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/TripSplitter/version.json',{cache:'no-store'});const v=await r.json();
     if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
