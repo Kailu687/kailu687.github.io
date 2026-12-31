@@ -6,6 +6,11 @@
 <title>PitchIn</title>
 <meta name="claude:search" content="A trip expense splitter for groups. Add the people on a trip, log each day's expenses with who paid and who shared them, split equally or by exact amounts, and see who owes whom with a Mark paid button. Works on phones and laptops, keeps several trips, and backs up to a file. Similar to a bill-splitting or shared-expenses app.">
 <meta name="theme-color" content="#b8f5d0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PitchIn">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -483,7 +488,7 @@ home(){
   const acts=`<div class="quick"><button type="button" id="newTrip2"><b>+</b>New trip</button><button type="button" id="joinBtn"><b>⌗</b>Join a trip</button><button type="button" id="payLog"><b>₹</b>Pay &amp; log</button></div>`;
   const cards=store.trips.slice().sort((a,b)=>(b.u||b.created||0)-(a.u||a.created||0)).map(x=>{const tot=sum(x.expenses.map(e=>e.amount)),mine=x.mine||(x.people.includes(me.name)?me.name:''),n=mine?net(x)[mine]||0:null;
     return `<button type="button" class="trip-card ${x.id===store.cur?'cur':''}" data-trip="${x.id}"><span class="tc-top"><b>${esc(x.name)}</b><span class="badge">${ROLE[myRole(x)]}</span></span><span class="tc-amt">${money(tot,x)}</span><span class="mute">${x.people.length} people · ${x.expenses.length} expense${x.expenses.length===1?'':'s'}</span>${n!==null?`<span class="${n>0?'pos':n<0?'neg':'mute'}" style="font-weight:600">${n>0?'You get back '+money(n,x):n<0?'You owe '+money(-n,x):'You are settled'}</span>`:''}</button>`}).join('');
-  return `${prof}${acts}${statsCard()}<div class="row" style="border:0;margin-top:12px"><h2 style="margin:0">Recent trips</h2><a href="#trips" class="mute">See all →</a></div><div class="trips">${V.trips().split('<div class="trips">')[1].split('</button>').slice(0,3).join('</button>')}${store.trips.length?'</button>':''}</div>`;
+  return `${prof}${instCard()}${acts}${statsCard()}<div class="row" style="border:0;margin-top:12px"><h2 style="margin:0">Recent trips</h2><a href="#trips" class="mute">See all →</a></div><div class="trips">${V.trips().split('<div class="trips">')[1].split('</button>').slice(0,3).join('</button>')}${store.trips.length?'</button>':''}</div>`;
 },
 expenses(){
   const t=T();
@@ -524,7 +529,7 @@ settle(){
   const list=owed.length?owed.map(x=>`<div class="pay"><div class="arrow">${av(x.from)}<b>${esc(x.from)}</b>${ARROW}${av(x.to)}<b>${esc(x.to)}</b></div><span class="amt" style="font:700 1.2rem 'Space Grotesk',Inter,sans-serif">${money(x.amount)}</span><div class="btns" style="display:flex;gap:8px;flex-wrap:wrap">${upiOf(x.to)&&T().cur==='₹'?`<a class="upi" href="upi://pay?pa=${encodeURIComponent(upiOf(x.to))}&pn=${encodeURIComponent(x.to)}&am=${(x.amount/100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(T().name)}">Pay by UPI</a>`:''}<button type="button" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Mark paid</button></div></div>`).join(''):`<div class="empty">${t.expenses.length?'Everyone is settled up.':'Nothing to settle yet.'}</div>`;
   const pays=t.payments.slice().reverse().map(p=>row(`${esc(p.from)} paid ${esc(p.to)}<small style="display:block">${p.claim?'<b class="neg">Waiting for confirmation</b> · ':''}${p.at?new Date(p.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}</small>${p.claim&&canEdit()?`<button type="button" class="ghost" data-confirm="${p.id}" style="margin-top:6px;min-height:36px;padding:6px 12px">Confirm</button>`:''}`,`<span style="display:flex;gap:4px;align-items:center"><span class="amt">${money(p.amount)}</span><button type="button" class="link" data-delpay="${p.id}" aria-label="Delete payment">Delete</button></span>`)).join('');
   return `<div class="two"><section>${modeSeg()}<h2>Who pays whom</h2>${list}
-  <div class="actions"><button type="button" class="ghost" id="partBtn">Record a part payment</button><button type="button" id="shareQr">Share trip (QR)</button><button type="button" class="ghost" id="imgBtn">Share as image</button><button type="button" class="ghost" id="wrapBtn">Trip Wrapped ✨</button><button type="button" class="ghost" id="shareBtn">${native?'Share summary':'Copy summary'}</button></div>
+  <div class="actions"><button type="button" class="ghost" id="partBtn">Record a part payment</button><button type="button" id="shareQr">Share trip (QR)</button><button type="button" class="ghost" id="imgBtn">Share as image</button><button type="button" class="ghost" id="wrapBtn">Trip Wrapped ✨</button>${PRO.contact?`<button type="button" class="ghost" id="remBtn">Send reminders${isPro()?'':proTag}</button><button type="button" class="ghost" id="csvBtn">Export to Excel${isPro()?'':proTag}</button>`:''}<button type="button" class="ghost" id="shareBtn">${native?'Share summary':'Copy summary'}</button></div>
   ${pays?`<h2>Payments made</h2>${pays}`:''}</section><aside>${sidePanel()}</aside></div>`;
 },
 people(){
@@ -557,6 +562,8 @@ settings(){
   <h2>Help</h2>
   <div class="actions" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">What's new</a></div>
   <p class="mute">PitchIn version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
+  ${PRO.contact?`<h2>PitchIn Pro</h2>
+  <div class="hero-card" style="margin-top:0"><div style="flex:1"><b>${isPro()?'Pro unlocked ✓':'Get PitchIn Pro'}</b><small style="display:block">${isPro()?'Thanks for supporting PitchIn.':'Excel export, payment reminders, Wrapped themes. ₹'+PRO.price+' once.'}</small></div><button type="button" class="${isPro()?'ghost':''}" id="proBtn">${isPro()?'Details':'See Pro'}</button></div>`:''}
   <h2>Support PitchIn</h2>
   <div class="hero-card" style="margin-top:0"><div style="flex:1"><b>Enjoying PitchIn?</b><small style="display:block">It's free, with no ads. A small tip keeps it going. UPI: kailash.dak2007@oksbi</small></div><a class="upi" href="upi://pay?pa=kailash.dak2007@oksbi&pn=PitchIn&cu=INR&tn=Chai%20for%20PitchIn">Buy me a chai</a></div>
   <h2>Appearance</h2>
@@ -946,7 +953,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.5';
+const APP_VERSION='2.0.6';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1158,6 +1165,53 @@ async function shareImage(cv,nm){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   ask('Summary image',`<p class="mute">Long-press or right-click the image to save or copy it, then send it to your group.</p><img src="${c.toDataURL('image/png')}" alt="Trip summary" style="width:100%;border-radius:12px;border:1px solid var(--line)">`,'Done',()=>null);
 }
+const PRO={price:149,upi:'kailash.dak2007@oksbi',contact:'',pub:{"kty":"EC","x":"qRFo-olmQErN4pIHJr8nGyr403oUVj0LkyYLmG_EbF4","y":"C9jU-nm5hnkplFx8ZpShbWK6ZF1Qn0qKaxMMcEnpM1o","crv":"P-256"}};
+const proId=()=>{if(!store.me.pid){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';store.me.pid=[...crypto.getRandomValues(new Uint8Array(8))].map(v=>a[v%32]).join('');persist()}return store.me.pid};
+let proOk=false;
+async function proCheck(code){try{code=String(code||'').trim().replace(/^PRO-/i,'');const sig=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const k=await crypto.subtle.importKey('jwk',PRO.pub,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,sig,new TextEncoder().encode('pitchin-pro|'+proId()))}catch(e){return false}}
+const isPro=()=>proOk;
+if(store.me.pro)proCheck(store.me.pro).then(v=>{proOk=v;if(v)render()});
+const proTag='<span class="badge" style="margin-left:6px">PRO</span>';
+function proGate(fn){if(isPro())return fn();openPro()}
+function openPro(){
+  const id=proId(),upi=`upi://pay?pa=${PRO.upi}&pn=PitchIn&am=${PRO.price}.00&cu=INR&tn=${encodeURIComponent('PitchIn Pro '+id)}`;
+  if(isPro())return ask('PitchIn Pro',`<p>Pro is unlocked on this device. Thank you for supporting PitchIn! 💚</p><p class="mute">Your Pro ID: <b>${id}</b></p>`,'Done',()=>null);
+  ask('PitchIn Pro',`<p class="mute">Splitting stays free forever. Pro adds power tools for the person who organises the trip.</p>
+  <ul style="margin:8px 0 12px 18px;line-height:1.7"><li><b>Excel export</b> of every expense and balance</li><li><b>Payment reminders</b>: one-tap WhatsApp nudges with a UPI link</li><li><b>Trip Wrapped themes</b>: Sunset, Lavender and Ocean</li><li>Every future Pro feature, at no extra cost</li></ul>
+  <div class="hero-card" style="margin:0 0 12px"><div style="flex:1"><b>₹${PRO.price} once</b><small style="display:block">Lifetime, for this device</small></div><a class="upi" href="${upi}">Pay ₹${PRO.price} by UPI</a></div>
+  <p class="mute" style="font-size:.9rem">After paying, send your payment screenshot and your Pro ID <b>${id}</b>${PRO.contact?' to '+esc(PRO.contact):''}. You'll get an unlock code back, usually within a few hours. On a laptop, pay ${esc(PRO.upi)} from any UPI app with the note "PitchIn Pro ${id}".</p>
+  <label for="proCode">Unlock code</label><input id="proCode" placeholder="PRO-…" autocomplete="off">`,'Unlock',()=>{const c=$('proCode').value;if(!c.trim())return 'Paste your unlock code first.';
+    proCheck(c).then(v=>{if(v){store.me.pro=c.trim();proOk=true;persist();render();toast('Pro unlocked. Thank you! 💚')}else{openPro();setTimeout(()=>{$('aerr').textContent='That code doesn\u2019t match this device\u2019s Pro ID '+id+'.'},50)}});return null});
+}
+function exportCsv(){const t=T(),q=v=>'"'+String(v).replace(/"/g,'""')+'"',r=[['Date','What','Category','Amount','Paid by','Split between'].map(q).join(',')];
+  t.expenses.slice().sort((a,b)=>a.day<b.day?-1:1).forEach(e=>r.push([e.day,e.what,CATS[catOf(e)][0],(e.amount/100).toFixed(2),e.payer,(e.for||t.people).join(' / ')].map(q).join(',')));
+  r.push('');r.push(['Person','Paid','Share','Balance'].map(q).join(','));const n=net(t);t.people.forEach(p=>r.push([p,(paidBy(p,t)/100).toFixed(2),(shareOf(p)/100).toFixed(2),((n[p]||0)/100).toFixed(2)].map(q).join(',')));
+  r.push('');r.push(q('Who pays whom'));debts().forEach(d=>r.push([d.from+' pays '+d.to,(d.amount/100).toFixed(2)].map(q).join(',')));
+  copyOrShare('\ufeff'+r.join('\n'),'Excel export',t.name.replace(/[^\w-]+/g,'-').toLowerCase()+'.csv')}
+function openReminders(){const t=T(),ds=debts();if(!ds.length)return toast('Everyone is settled up.');
+  ask('Payment reminders',`<p class="mute">Tap to send a friendly nudge on WhatsApp.</p>${ds.map(d=>{const u=upiOf(d.to),msg=`Hey ${d.from}! Quick reminder from "${t.name}": you owe ${d.to} ${money(d.amount)}.${u?` Pay by UPI: ${u}`:''} Thanks! (sent with PitchIn)`;
+   return `<div class="row"><span>${esc(d.from)} → ${esc(d.to)} <b>${money(d.amount)}</b></span><a class="ghostbtn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Remind</a></div>`}).join('')}`,'Done',()=>null)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('#proBtn,#csvBtn,#remBtn');if(!b)return;
+  if(b.id==='proBtn')openPro();else if(b.id==='csvBtn')proGate(exportCsv);else proGate(openReminders)});
+
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(tab==='home')render()});
+addEventListener('appinstalled',()=>{instEvt=null;try{localStorage.setItem('pitchin.inst','done')}catch(e){};if(tab==='home')render()});
+if('serviceWorker' in navigator&&!native&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function instCard(){
+  if(native)return '';
+  if(isStandalone()){if(isIOS&&!store.trips.some(x=>x.expenses.length)&&localStorage.getItem('pitchin.iosmove')!=='x')return `<div class="banner" style="margin:12px 0">Moved here from Safari? The Home Screen app keeps its own copy of your trips. In Safari, open Settings → Back up all trips, then import that file here in Settings. <button type="button" class="link" data-instx="iosmove">Got it</button></div>`;return ''}
+  if(localStorage.getItem('pitchin.inst'))return '';
+  if(instEvt)return `<div class="hero-card" style="margin:12px 0"><div style="flex:1"><b>Install PitchIn</b><small style="display:block">Get the app icon on your home screen. Works offline, no download from a store.</small></div><button type="button" id="instGo">Install</button><button type="button" class="link" data-instx="inst">Later</button></div>`;
+  if(isIOS)return `<div class="hero-card" style="margin:12px 0;align-items:flex-start"><div style="flex:1"><b>Add PitchIn to your Home Screen</b><small style="display:block">Tap the Share button <b>⎋</b> in Safari, then <b>Add to Home Screen</b>.</small>${store.trips.some(x=>x.expenses.length)?`<small style="display:block;margin-top:6px;color:var(--ink)"><b>Your trips here won't move over by themselves.</b> First go to Settings → Back up all trips, then import that file in the Home Screen app.</small>`:''}</div><button type="button" class="link" data-instx="inst">Hide</button></div>`;
+  return '';
+}
+document.addEventListener('click',async ev=>{const x=ev.target.closest('[data-instx]');if(x){try{localStorage.setItem('pitchin.'+x.dataset.instx,x.dataset.instx==='inst'?'later':'x')}catch(e){}render();return}
+  if(ev.target.closest('#instGo')&&instEvt){instEvt.prompt();const r=await instEvt.userChoice.catch(()=>({}));instEvt=null;if(r&&r.outcome==='accepted')try{localStorage.setItem('pitchin.inst','done')}catch(e){}render()}});
+
 function wrapStats(t=T()){
   const ex=t.expenses,tot=sum(ex.map(e=>e.amount)),by={},day={},cnt={};
   ex.forEach(e=>{const k=catOf(e);by[k]=(by[k]||0)+e.amount;day[e.day]=(day[e.day]||0)+e.amount;cnt[e.payer]=(cnt[e.payer]||0)+1});
@@ -1169,50 +1223,83 @@ function wrapStats(t=T()){
   const days=Object.keys(day).length,food=by.food||0;
   return {tot,top,payer,big,pd,often,days,food,n:t.people.length,cnt:ex.length,km:tripKm(t)};
 }
-function drawWrapped(o,photos){
+const WTHEMES=[['Night','#0d0f0e','#1b2a22','#b8f5d0'],['Sunset','#ff6b3d','#ff2e63','#ffe66d'],['Lavender','#4b2bd6','#8a5cff','#c6ff8a'],['Ocean','#0646d8','#00a3ff','#ffd166']];
+const wrapLogo=new Image();wrapLogo.src='icon-512.png';
+const QUIP={food:'A trip for the stomach 🍜',stay:'Sleeping in style 🛏️',travel:'Always on the move 🛺',fun:'Here for a good time 🎉',shop:'Shopaholics, all of you 🛍️',other:'Mysterious spenders 🕵️'};
+function drawWrapped(o,photos,slide=0){
   const t=T(),s=wrapStats(t),W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const F=(w,z)=>`${w} ${z}px "Space Grotesk", Inter, system-ui, sans-serif`,acc=ACCENTS[store.me.accent||0];
+  const th=WTHEMES[o.theme||0],A=th[3],F=(w,z)=>`${w} ${z}px "Space Grotesk", Inter, system-ui, sans-serif`,lg=wrapLogo.complete&&wrapLogo.naturalWidth?wrapLogo:null;
   const nm={};t.people.forEach((p,i)=>nm[p]=o.names?p:'Person '+String.fromCharCode(65+i%26));
-  const pct=v=>s.tot?Math.round(v/s.tot*100)+'%':'0%',M=v=>o.amounts?money(v,t):pct(v)+' of the spend';
-  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,acc[1]);g.addColorStop(1,acc[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const pct=v=>s.tot?Math.round(v/s.tot*100)+'%':'0%',M=v=>o.amounts?money(v,t):pct(v);
   const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
-  x.fillStyle='#0a0a0a';x.font=F(600,34);x.fillText('TRIP WRAPPED',72,120);
-  x.font=F(700,76);let tn=t.name;while(x.measureText(tn).width>W-144&&tn.length>4)tn=tn.slice(0,-2);if(tn!==t.name)tn=tn.slice(0,-1)+'…';x.fillText(tn,72,210);
-  let y=250;
-  const ph=(photos||[]).slice(0,4);
-  if(ph.length){const gh=420,gw=(W-144-(ph.length-1)*16)/ph.length;ph.forEach((im,i)=>{const X=72+i*(gw+16);x.save();rr(X,y,gw,gh,28);x.clip();const k=Math.max(gw/im.width,gh/im.height);x.drawImage(im,X+(gw-im.width*k)/2,y+(gh-im.height*k)/2,im.width*k,im.height*k);x.restore()});y+=gh+36}
-  x.fillStyle='rgba(255,255,255,.72)';rr(72,y,W-144,250,36);x.fill();x.fillStyle='#0a0a0a';
-  x.font=F(500,32);x.fillText(o.amounts?'Together you spent':'Your trip in numbers',112,y+64);
-  x.font=F(700,o.amounts?104:88);x.fillText(o.amounts?money(s.tot,t):`${s.cnt} expenses`,112,y+170);
-  x.font=F(500,30);x.fillStyle='#333';x.fillText(`${s.n} people · ${s.days} day${s.days===1?'':'s'}${s.km>=1?' · '+Math.round(s.km)+' km':''}${o.amounts&&s.n?' · '+money(Math.round(s.tot/s.n),t)+' each':''}`,112,y+222);
-  y+=280;
-  const facts=[];
-  if(s.top[1])facts.push(['Biggest spend',CATS[s.top[0]][0],`${pct(s.top[1])} of everything${o.amounts?' · '+money(s.top[1],t):''}`]);
-  if(s.payer[1])facts.push(['Paid the most upfront',nm[s.payer[0]],o.amounts?money(s.payer[1],t)+' out of pocket':pct(s.payer[1])+' of the bills']);
-  if(s.big)facts.push(['Priciest single bill',s.big.what||'Something',M(s.big.amount)]);
-  if(s.often&&s.often[1]>1)facts.push(['Always reaching for the wallet',nm[s.often[0]]||s.often[0],`paid ${s.often[1]} times`]);
-  if(s.pd&&s.days>1)facts.push(['Most expensive day',new Date(s.pd[0]).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}),M(s.pd[1])]);
-  if(s.food)facts.push(['Fun fact',`Food ate ${pct(s.food)} of the budget`,s.food/s.tot>.4?'A trip for the stomach 🍜':'Surprisingly disciplined 😇']);
-  const room=H-y-170,fh=Math.min(170,Math.floor(room/Math.max(1,facts.length))-16);
-  facts.slice(0,Math.max(1,Math.floor(room/(fh+16)))).forEach(([a,b,cc])=>{x.fillStyle='rgba(255,255,255,.55)';rr(72,y,W-144,fh,28);x.fill();x.fillStyle='#2b2b2b';x.font=F(500,26);x.fillText(a.toUpperCase(),108,y+fh*.32);
-    x.fillStyle='#0a0a0a';x.font=F(700,44);let bb=String(b);while(x.measureText(bb).width>W-216&&bb.length>3)bb=bb.slice(0,-2);x.fillText(bb,108,y+fh*.32+52);x.font=F(500,28);x.fillStyle='#333';if(fh>130)x.fillText(cc,108,y+fh*.32+96);y+=fh+16});
-  x.globalAlpha=.75;x.fillStyle='#0a0a0a';x.font=F(600,28);x.textAlign='center';x.fillText('Made with PitchIn · kailashamarnath.me/products/PitchIn',W/2,H-70);x.textAlign='left';x.globalAlpha=1;
-  return c;
+  const fit=(txt,max,w,z)=>{txt=String(txt);let f=z;x.font=F(w,f);while(x.measureText(txt).width>max&&f>24){f-=4;x.font=F(w,f)}return f};
+  const g=x.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,th[1]);g.addColorStop(1,th[2]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.globalAlpha=.10;x.fillStyle=A;x.beginPath();x.arc(W*.9,H*.18,420,0,7);x.fill();x.beginPath();x.arc(W*.05,H*.82,300,0,7);x.fill();x.globalAlpha=1;
+  const logo=(X,Y,z)=>{if(lg){x.save();rr(X,Y,z,z,z*.26);x.clip();x.fillStyle='#b8f5d0';x.fillRect(X,Y,z,z);x.drawImage(lg,X,Y,z,z);x.restore()}};
+  logo(72,150,72);x.fillStyle='#fff';x.font=F(700,42);x.fillText('PitchIn',lg?160:72,200);
+  x.font=F(700,26);x.textAlign='right';x.fillStyle=A;x.fillText(`TRIP WRAPPED  ${slide+1}/5`,W-72,198);x.textAlign='left';
+  const pill=()=>{x.font=F(700,34);const wm='Made with PitchIn',ww=x.measureText(wm).width+(lg?140:64),wx=(W-ww)/2,wy=H-300;x.fillStyle=A;rr(wx,wy,ww,84,42);x.fill();logo(wx+16,wy+14,56);x.fillStyle='#0a0a0a';x.fillText(wm,wx+(lg?96:32),wy+55);
+    x.fillStyle='#fff';x.globalAlpha=.75;x.font=F(600,26);x.textAlign='center';x.fillText('kailashamarnath.me/products/PitchIn',W/2,wy+130);x.textAlign='left';x.globalAlpha=1};
+  const cats=Object.entries(t.expenses.reduce((a,e)=>{const k=catOf(e);a[k]=(a[k]||0)+e.amount;return a},{})).sort((a,b)=>b[1]-a[1]);
+  if(slide===0){
+    const ph=(photos||[]).slice(0,4);
+    if(ph.length){const pos=[[150,330,-6],[560,360,5],[200,700,4],[590,720,-5]];ph.forEach((im,i)=>{const [X,Y,r]=pos[i];x.save();x.translate(X+170,Y+190);x.rotate(r*Math.PI/180);x.fillStyle='#fff';x.fillRect(-180,-200,360,420);const k=Math.max(320/im.width,340/im.height);x.beginPath();x.rect(-160,-180,320,340);x.clip();x.drawImage(im,-im.width*k/2,-20-im.height*k/2,im.width*k,im.height*k);x.restore()})}
+    else{const ps=t.people.slice(0,12);ps.forEach((p,i)=>{const a=i/ps.length*Math.PI*2,R=i%2?250:170,cx=W/2+Math.cos(a)*R,cy=640+Math.sin(a)*R*.8,z=i%3?74:96;x.fillStyle=COLS[i%COLS.length];x.beginPath();x.arc(cx,cy,z,0,7);x.fill();x.fillStyle='#0a0a0a';x.font=F(700,z*.8);x.textAlign='center';x.fillText((o.names?p.trim()[0]:String.fromCharCode(65+i%26)).toUpperCase(),cx,cy+z*.28);x.textAlign='left'});
+      x.fillStyle=A;x.beginPath();x.arc(W/2,640,110,0,7);x.fill();logo(W/2-70,570,140)}
+    x.fillStyle=A;x.font=F(700,150);x.fillText('Your trip,',72,1230);x.fillText('wrapped.',72,1380);
+    x.fillStyle='#fff';fit(t.name,W-144,700,64);x.fillText(t.name,72,1480);x.globalAlpha=.8;x.font=F(500,36);x.fillText(`${s.n} people · ${s.days} day${s.days===1?'':'s'} · ${s.cnt} expenses`,72,1540);x.globalAlpha=1;
+  }else if(slide===1){
+    x.fillStyle='#fff';x.font=F(600,52);x.fillText(o.amounts?'Together you spent':'Together you logged',72,520);
+    x.fillStyle=A;const big=o.amounts?money(s.tot,t):String(s.cnt);fit(big,W-144,700,o.amounts?230:300);x.fillText(big,72,760);
+    x.fillStyle='#fff';x.font=F(700,56);x.fillText(o.amounts?`That's ${money(Math.round(s.tot/Math.max(1,s.n)),t)} each`:'expenses, split fairly',72,860);
+    let X=72;const bw=W-144;cats.forEach(([k,v],i)=>{const w=bw*v/s.tot;x.fillStyle=CATS[k][1];rr(X,1000,Math.max(6,w-6),120,i===0?[30,8,8,30]:8);x.fill();X+=w});
+    let y=1210;cats.slice(0,3).forEach(([k,v])=>{x.fillStyle=CATS[k][1];x.beginPath();x.arc(92,y-14,18,0,7);x.fill();x.fillStyle='#fff';x.font=F(700,44);x.fillText(CATS[k][0],130,y);x.textAlign='right';x.fillText(o.amounts?money(v,t):pct(v),W-72,y);x.textAlign='left';y+=80});
+    if(s.km>=1){x.globalAlpha=.85;x.fillStyle='#fff';x.font=F(500,36);x.fillText(`…and ${Math.round(s.km)} km travelled together`,72,y+20);x.globalAlpha=1}
+  }else if(slide===2){
+    x.fillStyle='#fff';x.font=F(700,96);x.fillText('The awards 🏆',72,440);
+    const aw=[];
+    if(s.payer[1])aw.push(['🏦','The Bank',nm[s.payer[0]],o.amounts?money(s.payer[1],t)+' paid upfront':pct(s.payer[1])+' of all bills paid upfront']);
+    {const cn={};t.expenses.forEach(e=>{if(e.payer!==s.payer[0])cn[e.payer]=(cn[e.payer]||0)+1});const of=Object.entries(cn).sort((a,b)=>b[1]-a[1])[0];if(of&&of[1]>1)aw.push(['⚡','Fastest wallet',nm[of[0]]||of[0],`reached for it ${of[1]} times`]);else if(of)aw.push(['🤝','Team player',nm[of[0]]||of[0],'chipped in for the group']);}
+    if(s.big)aw.push(['💸','Most expensive moment',s.big.what||'Something',M(s.big.amount)+(o.amounts?'':' of the trip')]);
+    if(s.pd&&s.days>1)aw.push(['🔥','Wildest day',new Date(s.pd[0]).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}),M(s.pd[1])+(o.amounts?' in one day':' of the spend')]);
+    let y=520;aw.forEach(([em,ti,who,sub],i)=>{const h=i===0?360:210,big=i===0;x.fillStyle=big?A:'rgba(255,255,255,.12)';rr(72,y,W-144,h,40);x.fill();
+      const ink=big?'#0a0a0a':'#fff';x.fillStyle='#000';x.font=F(400,big?96:64);x.fillText(em,108,y+(big?130:110));x.fillStyle=ink;x.globalAlpha=.75;x.font=F(700,28);x.fillText(ti.toUpperCase(),big?108:210,big?y+200:y+70);x.globalAlpha=1;
+      x.fillStyle=ink;fit(who,W-(big?216:318),700,big?76:52);x.fillText(who,big?108:210,big?y+270:y+130);x.font=F(500,30);x.globalAlpha=.8;x.fillText(sub,big?108:210,big?y+310:y+178);x.globalAlpha=1;y+=h+24});
+  }else if(slide===3){
+    x.fillStyle='#fff';x.font=F(700,84);x.fillText('Where it all went',72,440);
+    let y=560;cats.slice(0,5).forEach(([k,v])=>{x.fillStyle='rgba(255,255,255,.12)';rr(72,y,W-144,110,28);x.fill();x.fillStyle=CATS[k][1];rr(72,y,Math.max(270,(W-144)*v/s.tot),110,28);x.fill();
+      x.fillStyle='#0a0a0a';x.font=F(700,40);x.fillText(CATS[k][0],104,y+70);x.fillStyle='#fff';x.textAlign='right';x.font=F(700,44);x.fillText(pct(v),W-104,y+72);x.textAlign='left';y+=134});
+    const k0=cats[0]?cats[0][0]:'other';x.fillStyle=A;fit(`${CATS[k0][0]} ate ${pct(cats[0]?cats[0][1]:0)} of the budget.`,W-144,700,64);x.fillText(`${CATS[k0][0]} ate ${pct(cats[0]?cats[0][1]:0)} of the budget.`,72,y+90);
+    x.fillStyle='#fff';x.font=F(600,52);x.fillText(QUIP[k0],72,y+170);
+  }else{
+    x.fillStyle='#fff';x.font=F(700,112);['Splitting','was the','easy part.'].forEach((l,i)=>{x.fillStyle=i===2?A:'#fff';x.fillText(l,72,520+i*125)});
+    x.fillStyle='#fff';x.globalAlpha=.85;x.font=F(500,44);x.fillText(o.amounts?`${money(s.tot,t)} shared by ${s.n} friends,`:`${s.cnt} expenses shared by ${s.n} friends,`,72,960);x.fillText('everyone paid their fair share.',72,1020);x.globalAlpha=1;
+    logo(W/2-150,1120,300);if(!lg){x.fillStyle=A;rr(W/2-150,1120,300,300,80);x.fill()}
+  }
+  pill();return c;
 }
 function openWrapped(){
   const t=T();if(!t.expenses.length)return toast('Add a few expenses first.');
-  const o={amounts:true,names:true},photos=[];
-  ask('Trip Wrapped',`<p class="mute">A shareable recap of the trip, sized for stories.</p>
+  const o={amounts:true,names:true,theme:0},photos=[];let cur=0;
+  const fname=i=>t.name.replace(/[^\w-]+/g,'-').toLowerCase()+'-wrapped-'+(i+1)+'.png';
+  ask('Trip Wrapped',`<p class="mute">Five story slides about your trip. Tap one to pick it.</p>
+  <div id="wRow" style="display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory">${[0,1,2,3,4].map(i=>`<img data-ws="${i}" alt="Slide ${i+1}" style="width:150px;flex:none;border-radius:14px;scroll-snap-align:start;outline:3px solid ${i?'transparent':'var(--ink)'};cursor:pointer">`).join('')}</div>
+  <label>Colours</label><div class="chips" style="margin-bottom:8px">${WTHEMES.filter((x,i)=>PRO.contact||!i).map((x,i)=>`<button type="button" class="chip ${i?'':'on'}" data-wth="${i}">${x[0]}${i&&!isPro()?' 🔒':''}</button>`).join('')}</div>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="wAmt" checked style="width:auto"> Show amounts</label>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="wNm" checked style="width:auto"> Show names</label>
-  <label for="wPh">Add up to 4 trip photos (optional)</label><input type="file" id="wPh" accept="image/*" multiple>
-  <img id="wPrev" alt="Trip Wrapped preview" style="width:100%;max-width:300px;display:block;margin:14px auto 0;border-radius:16px;border:1px solid var(--line)">`,'Share',()=>{shareImage(drawWrapped(o,photos),t.name.replace(/[^\w-]+/g,'-').toLowerCase()+'-wrapped.png');return null});
-  const draw=async()=>{try{await document.fonts.ready}catch(e){}$('wPrev').src=drawWrapped(o,photos).toDataURL('image/jpeg',.8)};
+  <label for="wPh">Trip photos for the cover (up to 4, optional)</label><input type="file" id="wPh" accept="image/*" multiple>
+  ${native?'':'<div class="actions"><button type="button" class="ghost" id="wAll">Share all 5</button></div>'}`,'Share this slide',()=>{shareImage(drawWrapped(o,photos,cur),fname(cur));return null});
+  const draw=async()=>{try{await document.fonts.ready}catch(e){}document.querySelectorAll('[data-ws]').forEach(im=>im.src=drawWrapped(o,photos,+im.dataset.ws).toDataURL('image/jpeg',.75))};
+  document.querySelectorAll('[data-ws]').forEach(im=>im.onclick=()=>{cur=+im.dataset.ws;document.querySelectorAll('[data-ws]').forEach(m=>m.style.outlineColor=m===im?'var(--ink)':'transparent')});
+  document.querySelectorAll('[data-wth]').forEach(b=>b.onclick=e=>{e.preventDefault();const i=+b.dataset.wth;if(i&&!isPro())return openPro();o.theme=i;document.querySelectorAll('[data-wth]').forEach(c=>c.classList.toggle('on',c===b));draw()});
   $('wAmt').onchange=e=>{o.amounts=e.target.checked;draw()};$('wNm').onchange=e=>{o.names=e.target.checked;draw()};
+  if($('wAll'))$('wAll').onclick=async()=>{const fs=[];for(let i=0;i<5;i++){const b=await new Promise(r=>drawWrapped(o,photos,i).toBlob(r,'image/png'));fs.push(new File([b],fname(i),{type:'image/png'}))}
+    try{if(navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs,title:t.name});return}}catch(e){if(e.name==='AbortError')return}
+    fs.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()})};
   $('wPh').onchange=e=>{photos.length=0;const fs=[...e.target.files].slice(0,4);let left=fs.length;fs.forEach(f=>{const im=new Image();im.onload=()=>{photos.push(im);if(--left===0)draw()};im.onerror=()=>{if(--left===0)draw()};im.src=URL.createObjectURL(f)})};
   draw();
 }
-window.tripTest={commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={proCheck,commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 setTimeout(checkUpdate,1500);
 }
