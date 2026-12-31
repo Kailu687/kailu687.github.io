@@ -110,6 +110,7 @@ dialog .head{display:flex;justify-content:space-between;align-items:center}
 
 /* polish */
 .av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font:700 14px "Space Grotesk",Inter,sans-serif;color:#0a0a0a;flex:none}
+.av.pic{overflow:hidden;padding:0}.av.pic img,.av.pic svg{width:100%;height:100%;object-fit:cover;display:block}
 .avs{display:inline-flex}.avs .av{width:22px;height:22px;font-size:10px;margin-left:-6px;border:2px solid var(--card)}.avs .av:first-child{margin-left:0}
 .ex{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:16px;padding:14px;margin-top:10px;border:0}
 .ex .main{flex:1}
@@ -156,6 +157,11 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 :root[data-theme=dark] .badge{background:rgba(255,255,255,.12)}
 .hero-card{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:16px;margin-top:20px}
 .big-av{width:56px;height:56px;font-size:22px}
+.pfhead{display:flex;align-items:center;gap:16px;margin:12px 0}
+.pk{margin-top:10px}.pk small{display:block;margin-bottom:4px}
+.sw{min-height:34px;min-width:34px;padding:4px 10px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;font-size:13px}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.sw.big{width:44px;height:44px;padding:0}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .quick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border-radius:18px;background:var(--field);color:var(--fieldink);font-size:14px}
 .quick button b{font:700 22px "Space Grotesk",sans-serif;line-height:1}
@@ -312,7 +318,14 @@ $('toastUndo').onclick=()=>{if(undoState){store=JSON.parse(undoState);undoState=
 
 /* ---------- views ---------- */
 const COLS=['#b8f5d0','#ffd6a5','#cdb4ff','#a0e7ff','#ffadad','#fdffb6','#bde0fe','#ffc6ff','#caffbf','#e4c1f9'];
-const av=(p,cls='av')=>{const i=Math.max(0,T().people.indexOf(p));return `<span class="${cls}" style="background:${COLS[i%COLS.length]}" title="${esc(p)}">${esc((p.trim()[0]||'?').toUpperCase())}</span>`};
+const SKIN=['#f9d7b5','#e8b48a','#c68b5e','#8d5a3b'],HAIRC=['#1b1b1b','#5a3a22','#a0522d','#d9b26f','#8a8a8a','#6b4bd1'];
+function charSvg(c){c=c||{};const sk=SKIN[c.s||0],hc=HAIRC[c.c||0],h=c.h||0,a=c.a||0,bg=c.bg!==undefined?COLS[c.bg%COLS.length]:'#b8f5d0';
+  const hair=[`<path d="M18 30c0-12 8-18 14-18s14 6 14 18c-3-6-8-8-14-8s-11 2-14 8z" fill="${hc}"/>`,`<path d="M17 31c0-13 7-20 15-20s15 7 15 20v12c-3 0-4-3-4-8 0-7-4-12-11-12s-11 5-11 12c0 5-1 8-4 8z" fill="${hc}"/>`,`<circle cx="32" cy="12" r="6" fill="${hc}"/><path d="M18 30c0-11 7-16 14-16s14 5 14 16c-4-5-8-7-14-7s-10 2-14 7z" fill="${hc}"/>`,`<path d="M20 26c1-9 6-13 12-13s11 4 12 13c-3-3-7-4-12-4s-9 1-12 4z" fill="${hc}"/><path d="M22 18l3-6 4 5 3-6 3 6 4-5 3 6" fill="${hc}"/>`,''][h]||'';
+  const acc=[``,`<g fill="none" stroke="#111" stroke-width="2"><circle cx="26" cy="33" r="4.5"/><circle cx="38" cy="33" r="4.5"/><path d="M30.5 33h3"/></g>`,`<path d="M17 25c2-9 8-13 15-13s13 4 15 13z" fill="#e6261f"/><path d="M40 24h12c0 3-3 4-6 4h-7z" fill="#e6261f"/>`,`<g fill="#111"><rect x="20" y="29" width="10" height="7" rx="3"/><rect x="34" y="29" width="10" height="7" rx="3"/><path d="M30 31h4v2h-4z"/></g>`][a]||'';
+  return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="${bg}"/><path d="M14 64c2-11 9-16 18-16s16 5 18 16z" fill="${['#0a0a0a','#2f6fd1','#e6261f','#1d7a4a','#f2b705'][c.t||0]}"/><circle cx="32" cy="33" r="14" fill="${sk}"/>${hair}<circle cx="27" cy="34" r="1.6" fill="#111"/><circle cx="37" cy="34" r="1.6" fill="#111"/><path d="M28 40c2 2 6 2 8 0" stroke="#111" stroke-width="1.6" fill="none" stroke-linecap="round"/>${acc}</svg>`}
+const meName=()=>store.me.name;
+const avatarOf=p=>{if(p&&meName()&&p.toLowerCase()===meName().toLowerCase()){if(store.me.photo)return {photo:store.me.photo};if(store.me.char)return {char:store.me.char}}const o=(store.avs||{})[p];return o?{char:o}:null};
+const av=(p,cls='av')=>{const A=avatarOf(p);if(A)return `<span class="${cls} pic" title="${esc(p)}">${A.photo?`<img src="${A.photo}" alt="">`:charSvg(A.char)}</span>`;const i=Math.max(0,T().people.indexOf(p));return `<span class="${cls}" style="background:${COLS[i%COLS.length]}" title="${esc(p)}">${esc((p.trim()[0]||'?').toUpperCase())}</span>`};
 const avs=ps=>`<span class="avs">${ps.slice(0,6).map(p=>av(p)).join('')}${ps.length>6?`<span class="av" style="background:var(--line)">+${ps.length-6}</span>`:''}</span>`;
 const ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',expenses:'<path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h5"/>',balances:'<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',settle:'<path d="M3 12l5 5L21 4"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',trip:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
@@ -348,7 +361,7 @@ function sidePanel(){
 function statsCard(){
   const me=store.me.name;if(!me)return '';
   const rows=[];let km=0;
-  store.trips.forEach(t=>{const who=t.mine||t.people.find(p=>p.toLowerCase()===me.toLowerCase());if(!who)return;km+=(t.km||0);
+  store.trips.forEach(t=>{const who=t.mine||t.people.find(p=>p.toLowerCase()===me.toLowerCase());if(!who)return;km+=tripKm(t);
     t.expenses.forEach(e=>{const v=share(e,who);if(v)rows.push({d:e.day,v,cat:catOf(e),trip:t.name,team:(store.teams.find(x=>x.id===t.team)||{}).name||'',cur:t.cur})})});
   if(!rows.length)return '';
   const per=ui.per||'all',years=[...new Set(rows.map(r=>r.d.slice(0,4)))].sort().reverse(),months=[...new Set(rows.map(r=>r.d.slice(0,7)))].sort().reverse();
@@ -367,7 +380,7 @@ function statsCard(){
 const V={
 home(){
   const me=store.me,ci=me.color||0;
-  const prof=`<div class="hero-card"><span class="av big-av" style="background:${COLS[ci%COLS.length]}">${esc((me.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="flex:1"><small>${me.name?'Hi,':'Welcome'}</small><h2 style="margin:0">${me.name?esc(me.name):'Set up your profile'}</h2><small>${me.upi?'UPI: '+esc(me.upi):'Add your UPI ID so friends can pay you in one tap'}</small></div><button type="button" class="ghost" id="profBtn">${me.name?'Edit':'Set up'}</button></div>`;
+  const prof=`<div class="hero-card">${me.name?av(me.name,'av big-av'):`<span class="av big-av" style="background:var(--field)">?</span>`}<div style="flex:1"><small>${me.name?'Hi,':'Welcome'}</small><h2 style="margin:0">${me.name?esc(me.name):'Set up your profile'}</h2>${me.bio?`<small style="display:block;color:var(--ink)">${esc(me.bio)}</small>`:''}<small>${[me.city?'From '+esc(me.city):'',me.upi?'UPI: '+esc(me.upi):'Add your UPI ID so friends can pay you in one tap'].filter(Boolean).join(' · ')}</small></div><button type="button" class="ghost" id="profBtn">${me.name?'Edit':'Set up'}</button></div>`;
   const acts=`<div class="quick"><button type="button" id="newTrip2"><b>+</b>New trip</button><button type="button" id="joinBtn"><b>⌗</b>Join a trip</button><button type="button" id="payLog"><b>₹</b>Pay &amp; log</button></div>`;
   const cards=store.trips.slice().sort((a,b)=>(b.u||b.created||0)-(a.u||a.created||0)).map(x=>{const tot=sum(x.expenses.map(e=>e.amount)),mine=x.mine||(x.people.includes(me.name)?me.name:''),n=mine?net(x)[mine]||0:null;
     return `<button type="button" class="trip-card ${x.id===store.cur?'cur':''}" data-trip="${x.id}"><span class="tc-top"><b>${esc(x.name)}</b><span class="badge">${ROLE[myRole(x)]}</span></span><span class="tc-amt">${money(tot,x)}</span><span class="mute">${x.people.length} people · ${x.expenses.length} expense${x.expenses.length===1?'':'s'}</span>${n!==null?`<span class="${n>0?'pos':n<0?'neg':'mute'}" style="font-weight:600">${n>0?'You get back '+money(n,x):n<0?'You owe '+money(-n,x):'You are settled'}</span>`:''}</button>`}).join('');
@@ -437,8 +450,11 @@ trip(){
   <h2>This trip</h2>
   <div class="split"><div><label for="tname">Trip name</label><input id="tname" value="${esc(t.name)}"></div><div><label for="tcur">Currency symbol</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div></div>
   <h2>Distance travelled</h2>
-  <p class="mute">Roughly measures how far you travel on this trip using your location, only while the app is open. ${t.km?'<b>'+(Math.round(t.km*10)/10).toLocaleString('en-IN')+' km so far.</b>':''}</p>
-  <div class="actions"><button type="button" class="${geoWatch?'danger':''}" id="geoBtn">${geoWatch?'Stop tracking':'Start tracking'}</button>${t.km?'<button type="button" class="link" id="geoReset">Reset</button>':''}</div>
+  <p class="mute">${nativeTrack()?'Uses GPS to measure how far you travel on this trip, even with the app closed, while a \u201cTracking\u201d notification shows. Stop it when the trip ends to save battery.':'Uses your location to measure how far you travel, while this page is open. The Android app can keep tracking in the background.'} ${t.km?'<b>GPS: '+(Math.round(t.km*10)/10).toLocaleString('en-IN')+' km.</b>':''}</p>
+  <h3 style="margin-top:12px">Route</h3><p class="mute">Or add the places you go and the app adds up the approximate road distance.${(t.stops||[]).length>1?' <b>About '+Math.round(routeKm(t)).toLocaleString('en-IN')+' km.</b>':''}</p>
+  <div class="chips">${(t.stops||[]).map((x,i)=>`<span class="chip">${esc(x.name)}<button type="button" class="link" data-unstop="${i}" aria-label="Remove ${esc(x.name)}" style="min-height:0;padding:0 0 0 4px">✕</button></span>`).join(' → ')}</div>
+  <form id="stopForm" class="toolbar"><input id="stopIn" list="cityList" placeholder="Add a place, e.g. Goa" autocomplete="off" aria-label="Add a place"><button>Add</button></form><datalist id="cityList">${Object.values(CITIES).map(c=>`<option value="${esc(c[0])}">`).join('')}</datalist><p style="display:none"></p>
+  <div class="actions"><button type="button" class="${isTracking()?'danger':''}" id="geoBtn">${isTracking()?'Stop tracking':'Start tracking'}</button>${t.km?'<button type="button" class="link" id="geoReset">Reset</button>':''}</div>
   <label for="tbud">Trip budget (optional)</label><input id="tbud" type="number" inputmode="decimal" min="0" value="${t.budget?t.budget/100:''}" placeholder="e.g. 50000">
   <div class="actions"><button type="button" id="newTrip" class="ghost">Start a new trip</button><button type="button" id="delTrip" class="danger">Delete this trip</button></div>
   <h2>Backup and move to another device</h2>
@@ -663,7 +679,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,#geoReset,[data-theme-set],summary');
+  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#saveTeam,[data-team],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -689,7 +705,8 @@ document.addEventListener('click',ev=>{
   else if(el.id==='newTrip2')newTrip();
   else if(el.id==='addMe'){const n=store.me.name;if(n&&!t.people.some(p=>p.toLowerCase()===n.toLowerCase())){t.people.unshift(n);t.mine=n;commit(n+' added.')}}
   else if(el.id==='payLog')payAndLog();
-  else if(el.id==='geoBtn'){geoWatch?stopGeo():startGeo()}
+  else if(el.id==='geoBtn'){isTracking()?stopGeo():startGeo()}
+  else if(ds.unstop!==undefined){t.stops.splice(+ds.unstop,1);commit('Removed.')}
   else if(el.id==='geoReset'){t.km=0;commit('Distance reset.')}
   else if(ds.upi!==undefined){const p=t.people[ds.upi];ask('UPI ID for '+p,`<p class="mute">Friends can then pay ${esc(p)} straight from Settle up with any UPI app.</p><label for="upiv">UPI ID</label><input id="upiv" value="${esc(upiOf(p))}" placeholder="name@okbank" autocomplete="off">`,'Save',()=>{const v=$('upiv').value.trim();if(v&&!/^[\w.-]+@[\w.-]+$/.test(v))return 'That doesn\u2019t look like a UPI ID (name@bank).';store.upi=store.upi||{};if(v)store.upi[p]=v;else delete store.upi[p];commit('Saved.')})}
   else if(el.id==='saveTeam'){const tm=store.teams.find(x=>x.id===t.team);if(tm){tm.people=[...t.people];commit('Team updated.')}else editTeam(null,[...t.people])}
@@ -727,20 +744,44 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='q'){ui.q=ev.target.value;const pos=ev.target.selectionStart;render();const q=$('q');q.focus();q.setSelectionRange(pos,pos)}});
 document.addEventListener('submit',ev=>{
+  if(ev.target.id==='stopForm'){ev.preventDefault();const t=T(),v=$('stopIn').value.trim();if(!v)return;const c=CITIES[v.toLowerCase()];
+    const add=(name,lat,lon)=>{t.stops=t.stops||[];t.stops.push({name,lat,lon});commit(name+' added.')};
+    if(c)return add(c[0],c[1],c[2]);
+    if(!navigator.geolocation)return toast('Pick a place from the list.');
+    toast('Not in the list. Using your current location for “'+v+'”…');
+    navigator.geolocation.getCurrentPosition(p=>add(v,p.coords.latitude,p.coords.longitude),()=>toast('Pick a place from the list, or allow location to add where you are.'),{timeout:15000});return}
   if(ev.target.id==='addPerson'){ev.preventDefault();const t=T(),n=$('pname').value.trim();
     if(!n)return;if(t.people.some(p=>p.toLowerCase()===n.toLowerCase()))return toast(n+' is already on this trip.');
     t.people.push(n);commit(n+' added.');setTimeout(()=>$('pname')&&$('pname').focus(),0)}
 });
 /* ---------- profile ---------- */
+const ACCENTS=[['Mint','#b8f5d0','#0c1f15'],['Peach','#ffd6a5','#2a1a08'],['Lavender','#d9ccff','#1a1430'],['Sky','#bfe9ff','#0a1d2a'],['Coral','#ffc2bd','#2b0f0d'],['Lemon','#fbf3a6','#24220a']];
+function applyAccent(){const a=ACCENTS[store.me.accent||0],r=document.documentElement.style;r.setProperty('--mint',a[1]);r.setProperty('--field',`light-dark(${a[1]},${a[2]})`);r.setProperty('--fieldink',`light-dark(#0a0a0a,${a[1]})`);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[1]}
 function editProfile(){
-  const me=store.me;
-  ask('Your profile',`<label for="pfn">Your name</label><input id="pfn" value="${esc(me.name)}" placeholder="What friends call you"><label>Avatar colour</label><div class="chips">${COLS.map((c,i)=>`<label class="chip" style="padding:0;border:0"><input type="radio" name="pfc" value="${i}" ${i===(me.color||0)?'checked':''}><span class="av" style="background:${c};width:40px;height:40px;outline:${i===(me.color||0)?'3px solid var(--ink)':'none'}"></span></label>`).join('')}</div><label for="pfu">Your UPI ID</label><input id="pfu" value="${esc(me.upi)}" placeholder="name@okbank" autocomplete="off"><small>Saved on this device and filled in for you on every trip.</small>`,'Save',()=>{
-    const n=$('pfn').value.trim(),u=$('pfu').value.trim(),c=+((document.querySelector('[name=pfc]:checked')||{}).value||0);
+  const me=store.me,ch=Object.assign({s:0,h:0,c:0,a:0,t:0,bg:me.color||0},me.char||{});let photo=me.photo||'',mode=photo?'photo':'char';
+  const pick=(k,n,lab,sw)=>`<div class="pk"><small>${lab}</small><div class="chips">${Array.from({length:n},(_,i)=>`<button type="button" class="sw ${sw?'':'txt'} ${ch[k]===i?'on':''}" data-ck="${k}" data-cv="${i}" ${sw?`style="background:${sw[i]}"`:''}>${sw?'':['Short','Long','Bun','Spiky','None'][i]}</button>`).join('')}</div></div>`;
+  const draw=()=>{$('pfPrev').innerHTML=mode==='photo'&&photo?`<img src="${photo}" alt="">`:charSvg(ch);
+    $('pfBuild').innerHTML=mode==='photo'?`<label class="ghostbtn" for="pfPhoto">Choose a photo</label><input id="pfPhoto" type="file" accept="image/*" hidden>${photo?'<button type="button" class="link" id="pfNoPhoto">Remove photo</button>':''}`:
+      pick('s',4,'Skin',SKIN)+pick('h',5,'Hair',null)+pick('c',6,'Hair colour',HAIRC)+`<div class="pk"><small>Extras</small><div class="chips">${['None','Glasses','Cap','Shades'].map((x,i)=>`<button type="button" class="sw txt ${ch.a===i?'on':''}" data-ck="a" data-cv="${i}">${x}</button>`).join('')}</div></div>`+pick('t',5,'Top',['#0a0a0a','#2f6fd1','#e6261f','#1d7a4a','#f2b705'])+pick('bg',COLS.length,'Background',COLS)};
+  ask('Your profile',`<div class="pfhead"><div class="av pic" id="pfPrev" style="width:96px;height:96px"></div><div class="seg"><button type="button" data-pm="char" class="${mode==='char'?'on':''}">Character</button><button type="button" data-pm="photo" class="${mode==='photo'?'on':''}">Photo</button></div></div>
+  <div id="pfBuild"></div>
+  <label for="pfn">Your name</label><input id="pfn" value="${esc(me.name)}" placeholder="What friends call you">
+  <label for="pfb">Bio</label><input id="pfb" value="${esc(me.bio||'')}" maxlength="60" placeholder="Beach over mountains, always">
+  <div class="split"><div><label for="pfcity">Home city</label><input id="pfcity" value="${esc(me.city||'')}" list="cityList2" placeholder="Bangalore"><datalist id="cityList2">${Object.values(CITIES).map(c=>`<option value="${esc(c[0])}">`).join('')}</datalist></div><div><label for="pfu">UPI ID</label><input id="pfu" value="${esc(me.upi)}" placeholder="name@okbank" autocomplete="off"></div></div>
+  <label>App colour</label><div class="chips">${ACCENTS.map((x,i)=>`<button type="button" class="sw big ${(me.accent||0)===i?'on':''}" data-acc="${i}" style="background:${x[1]}" title="${x[0]}"></button>`).join('')}</div>`,'Save profile',()=>{
+    const n=$('pfn').value.trim(),u=$('pfu').value.trim();
     if(!n)return 'Enter your name.';if(u&&!/^[\w.-]+@[\w.-]+$/.test(u))return 'That doesn\u2019t look like a UPI ID (name@bank).';
-    const old=me.name;me.name=n;me.color=c;me.upi=u;store.upi=store.upi||{};if(u)store.upi[n]=u;
-    store.trips.forEach(t=>{if(t.mine===old)t.mine=n});commit('Profile saved.');
+    const old=me.name;Object.assign(me,{name:n,upi:u,bio:$('pfb').value.trim(),city:$('pfcity').value.trim(),char:ch,photo:mode==='photo'?photo:'',color:ch.bg});
+    store.upi=store.upi||{};if(u)store.upi[n]=u;store.trips.forEach(t=>{if(t.mine===old)t.mine=n});commit('Profile saved.');
   });
-  document.querySelectorAll('[name=pfc]').forEach(r=>r.onchange=()=>document.querySelectorAll('[name=pfc]').forEach(x=>x.nextElementSibling.style.outline=x.checked?'3px solid var(--ink)':'none'));
+  const f=$('dlgForm');
+  f.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.ck){ch[b.dataset.ck]=+b.dataset.cv;draw()}
+    if(b.dataset.pm){mode=b.dataset.pm;f.querySelectorAll('[data-pm]').forEach(x=>x.classList.toggle('on',x===b));draw()}
+    if(b.dataset.acc){me.accent=+b.dataset.acc;applyAccent();f.querySelectorAll('[data-acc]').forEach(x=>x.classList.toggle('on',x===b))}
+    if(b.id==='pfNoPhoto'){photo='';draw()}});
+  f.addEventListener('change',ev=>{if(ev.target.id!=='pfPhoto')return;const fl=ev.target.files[0];if(!fl)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const k=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,160,160);photo=c.toDataURL('image/jpeg',.8);draw()};img.src=URL.createObjectURL(fl)});
+  draw();
 }
 
 /* ---------- share and join ---------- */
@@ -756,7 +797,7 @@ async function unpack(code){
 const loadLib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
 const APP_URL='https://kailashamarnath.me/products/TripSplitter/app/';
 async function shareTrip(){
-  const t=T();const o={t:{id:t.id,name:t.name,cur:t.cur,people:t.people,expenses:t.expenses,payments:t.payments,roles:t.roles,host:t.host,del:t.del,budget:t.budget||0,u:t.u||Date.now()},upi:Object.fromEntries(t.people.filter(upiOf).map(p=>[p,upiOf(p)])),from:store.me.name||''};
+  const t=T();const o={t:{id:t.id,name:t.name,cur:t.cur,people:t.people,expenses:t.expenses,payments:t.payments,roles:t.roles,host:t.host,del:t.del,budget:t.budget||0,u:t.u||Date.now()},upi:Object.fromEntries(t.people.filter(upiOf).map(p=>[p,upiOf(p)])),avs:Object.assign({},store.avs||{},store.me.name&&store.me.char?{[store.me.name]:store.me.char}:{}),from:store.me.name||''};
   const code=await pack(o);let qr='';
   try{await loadLib('lib/qrcode.js');if(code.length<2800){const q=qrcode(0,'L');q.addData(code);q.make();qr=q.createSvgTag({cellSize:4,margin:4,scalable:true})}}catch(e){}
   const link=APP_URL+'#j='+code;
@@ -769,7 +810,7 @@ async function shareTrip(){
 function mergeList(a,b,del){const m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);if(!o||(x.u||0)>(o.u||0))m.set(x.id,x)});return [...m.values()].filter(x=>!del.includes(x.id))}
 function receive(o){
   const inc=normTrip(JSON.parse(JSON.stringify(o.t)));inc.roles=inc.roles||{};inc.del=inc.del||[];
-  store.upi=store.upi||{};Object.entries(o.upi||{}).forEach(([p,v])=>{if(!store.upi[p])store.upi[p]=v});
+  store.avs=store.avs||{};Object.entries(o.avs||{}).forEach(([p,v])=>{if(p!==store.me.name)store.avs[p]=v});store.upi=store.upi||{};Object.entries(o.upi||{}).forEach(([p,v])=>{if(!store.upi[p])store.upi[p]=v});
   const ex=store.trips.find(x=>x.id===inc.id);
   if(ex){
     const iAmHost=ex.host===store.device;
@@ -811,11 +852,15 @@ function payAndLog(pre){
     let pa='',pn='',am='';
     try{const u=new URL(txt.replace(/^upi:\/\//i,'https://x/'));pa=u.searchParams.get('pa')||'';pn=u.searchParams.get('pn')||'';am=u.searchParams.get('am')||''}catch(e){}
     if(!pa)return toast('That isn\u2019t a UPI QR.');
-    const t=T();if(t.people.length<2){location.hash='people';return toast('Add people to this trip first.')}
+    const ready=store.trips.filter(x=>x.people.length>1&&canEdit(x));
+    if(!ready.length){location.hash='people';return toast('Add people to a trip first.')}
+    if(ready.length>1&&!go.chosen){return ask('Log to which trip?',`<div class="trips">${ready.map(x=>`<button type="button" class="trip-card" data-plt="${x.id}"><b>${esc(x.name)}</b><span class="mute">${x.people.length} people</span></button>`).join('')}</div>`,'Cancel',()=>null),$('dlgForm').addEventListener('click',ev=>{const b=ev.target.closest('[data-plt]');if(!b)return;ev.preventDefault();store.cur=b.dataset.plt;persist();$('dlg').close();go.chosen=true;setTimeout(()=>{go(txt);go.chosen=false;render()},60)})}
+    if(ready.length===1)store.cur=ready[0].id;
+    const t=T();
     if(!canEdit())return toast('Only the host and co-hosts can add expenses.');
     openExpense();$('xwhat').value=pn||pa;$('xwhat').dispatchEvent(new Event('input',{bubbles:true}));if(am)$('xamt').value=am;
     if(t.mine&&t.people.includes(t.mine))$('xpayer').value=t.mine;
-    const box=document.createElement('div');box.className='scan';box.innerHTML=`<a class="ghostbtn" id="upiGo" href="#">Pay ${esc(pn||pa)} by UPI</a><small>Pay first, then tap Add expense to log it.</small>`;
+    const box=document.createElement('div');box.className='scan';box.innerHTML=`<a class="ghostbtn" id="upiGo" href="#">Pay ${esc(pn||pa)} by UPI</a><small>Logging to <b>${esc(t.name)}</b>. Pay first, then tap Add expense.</small>`;
     $('dlgForm').querySelector('.scan').replaceWith(box);
     $('upiGo').onclick=ev=>{const a=Math.round(($('xamt').value||0)*100);if(!a){ev.preventDefault();return $('xerr').textContent='Enter the amount first.'}$('upiGo').href=`upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent(pn)}&am=${(a/100).toFixed(2)}&cu=INR&tn=${encodeURIComponent($('xwhat').value)}`};
   };
@@ -824,16 +869,30 @@ function payAndLog(pre){
 }
 const hj=location.hash.match(/^#j=(.+)$/);if(hj){history.replaceState(null,'',location.pathname+'#home');setTimeout(()=>useCode(hj[1]),300)}
 
+const CITIES=Object.fromEntries('Agra 27.18 78.01|Ahmedabad 23.02 72.57|Alleppey 9.49 76.33|Amritsar 31.63 74.87|Andaman (Port Blair) 11.62 92.73|Auli 30.53 79.57|Aurangabad 19.88 75.34|Bangalore 12.97 77.59|Bengaluru 12.97 77.59|Bhopal 23.26 77.41|Bhubaneswar 20.30 85.82|Bikaner 28.02 73.31|Chandigarh 30.73 76.78|Chennai 13.08 80.27|Cherrapunji 25.27 91.73|Chikmagalur 13.32 75.77|Coimbatore 11.02 76.96|Coorg 12.42 75.74|Madikeri 12.42 75.74|Dalhousie 32.53 75.98|Darjeeling 27.04 88.26|Dehradun 30.32 78.03|Delhi 28.61 77.21|New Delhi 28.61 77.21|Dharamshala 32.22 76.32|Mcleodganj 32.24 76.32|Gangtok 27.33 88.61|Goa 15.50 73.83|Panaji 15.50 73.83|Calangute 15.54 73.76|Gokarna 14.55 74.32|Guwahati 26.14 91.74|Gulmarg 34.05 74.38|Hampi 15.33 76.46|Haridwar 29.95 78.16|Hyderabad 17.39 78.49|Indore 22.72 75.86|Jaipur 26.91 75.79|Jaisalmer 26.92 70.91|Jodhpur 26.24 73.02|Kanyakumari 8.09 77.54|Kasol 32.01 77.31|Kochi 9.93 76.27|Cochin 9.93 76.27|Kodaikanal 10.24 77.49|Kolkata 22.57 88.36|Kovalam 8.40 76.98|Kozhikode 11.26 75.78|Leh 34.15 77.58|Ladakh 34.15 77.58|Lonavala 18.75 73.41|Lucknow 26.85 80.95|Madurai 9.93 78.12|Mahabaleshwar 17.92 73.66|Manali 32.24 77.19|Mangalore 12.91 74.86|Mount Abu 24.59 72.71|Mumbai 19.08 72.88|Munnar 10.09 77.06|Mussoorie 30.46 78.07|Mysore 12.30 76.64|Mysuru 12.30 76.64|Nainital 29.38 79.46|Nashik 20.00 73.79|Ooty 11.41 76.70|Pondicherry 11.94 79.81|Puducherry 11.94 79.81|Pune 18.52 73.86|Puri 19.81 85.83|Pushkar 26.49 74.55|Rameswaram 9.29 79.31|Rishikesh 30.09 78.27|Shillong 25.58 91.89|Shimla 31.10 77.17|Spiti (Kaza) 32.23 78.07|Srinagar 34.08 74.80|Surat 21.17 72.83|Thiruvananthapuram 8.52 76.94|Trivandrum 8.52 76.94|Tirupati 13.63 79.42|Udaipur 24.59 73.71|Varanasi 25.32 83.01|Varkala 8.73 76.72|Vellore 12.92 79.13|Vijayawada 16.51 80.65|Visakhapatnam 17.69 83.22|Vizag 17.69 83.22|Wayanad 11.69 76.13|Yercaud 11.78 78.21|Chikkamagaluru 13.32 75.77|Kasauli 30.90 76.97|Lansdowne 29.84 78.68|Jim Corbett 29.53 78.77|Ranthambore 26.02 76.50|Kaziranga 26.58 93.17|Tawang 27.59 91.86|Ziro 27.55 93.83|Mahabalipuram 12.62 80.19|Kumarakom 9.62 76.43|Thekkady 9.60 77.16|Badami 15.92 75.68|Murudeshwar 14.09 74.48|Udupi 13.34 74.75|Kanchipuram 12.83 79.70|Tanjore 10.79 79.14|Dubai 25.20 55.27|Singapore 1.35 103.82|Bangkok 13.76 100.50|Bali 8.41 115.19|Phuket 7.88 98.39|Kathmandu 27.72 85.32|Colombo 6.93 79.86|Maldives (Male) 4.18 73.51'.split('|').map(x=>{const m=x.match(/^(.*) ([\d.-]+) ([\d.-]+)$/);return [m[1].toLowerCase(),[m[1],+m[2],+m[3]]]}));
+const routeKm=t=>{const st=t.stops||[];let k=0;for(let i=1;i<st.length;i++)k+=hav({latitude:st[i-1].lat,longitude:st[i-1].lon},{latitude:st[i].lat,longitude:st[i].lon})*1.25;return k};
+const tripKm=t=>Math.max(t.km||0,routeKm(t));
 let geoWatch=null,geoLast=null,geoTrip=null;
 const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.latitude-a.latitude),dn=r(b.longitude-a.longitude),h=Math.sin(dl/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const nativeTrack=()=>native&&window.Android.startTracking;
+function syncTrack(){
+  if(!nativeTrack())return;let r;try{r=JSON.parse(window.Android.tracking())}catch(e){return}
+  store.track=store.track||{trip:'',km:0};
+  if(r.trip&&r.trip===store.track.trip){const d=r.km-store.track.km;if(d>0){const t=store.trips.find(x=>x.id===r.trip);if(t){t.km=(t.km||0)+d;persist()}}store.track.km=r.km}
+  store.track.on=r.on;return r;
+}
+window.trackChanged=()=>{syncTrack();render()};
+window.trackDenied=()=>toast('Location permission was refused.');
+const isTracking=()=>nativeTrack()?!!(store.track&&store.track.on&&store.track.trip===T().id):geoWatch!==null;
 function startGeo(){
+  if(nativeTrack()){syncTrack();store.track={trip:T().id,km:0,on:true};persist();window.Android.startTracking(T().id,T().name);toast('Tracking distance, even with the app closed.');return render()}
   if(!navigator.geolocation)return toast('Location isn\u2019t available on this device.');
   geoTrip=T().id;geoLast=null;
   geoWatch=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(c.accuracy>100)return;if(geoLast){const d=hav(geoLast,c);if(d>0.05){const t=store.trips.find(x=>x.id===geoTrip);if(t){t.km=(t.km||0)+d;persist();if(tab==='trip'||tab==='home')render()}geoLast=c}}else geoLast=c},
     e=>{stopGeo();toast(e.code===1?'Location permission was refused.':'Couldn\u2019t get your location.')},{enableHighAccuracy:true,maximumAge:10000});
   render();toast('Tracking distance while the app is open.');
 }
-function stopGeo(){if(geoWatch!==null)navigator.geolocation.clearWatch(geoWatch);geoWatch=null;render()}
+function stopGeo(){if(nativeTrack()){syncTrack();window.Android.stopTracking();store.track.on=false;persist();return render()}if(geoWatch!==null)navigator.geolocation.clearWatch(geoWatch);geoWatch=null;render()}
 function editTeam(tm,preset){
   ask(tm?'Edit '+tm.name:'New team',`<label for="tmn">Team name</label><input id="tmn" value="${esc(tm?tm.name:'')}" placeholder="College gang"><label for="tmp">Members, one per line</label><textarea id="tmp" style="font:16px/1.5 Inter,sans-serif">${esc((tm?tm.people:preset||[]).join('\n'))}</textarea>${tm?`<div class="actions"><button type="button" class="danger" id="tmdel">Delete team</button></div>`:''}`,tm?'Save team':'Create team',()=>{
     const name=$('tmn').value.trim(),ppl=[...new Set($('tmp').value.split('\n').map(x=>x.trim()).filter(Boolean))];
@@ -851,7 +910,7 @@ $('fab').onclick=()=>openExpense();
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h in TABS){tab=h;render();scrollTo(0,0)}});
 window.tripBack=()=>{if($('dlg').open){$('dlg').close();return true}if(tab!=='expenses'){location.hash='expenses';return true}return false};
 function applyTheme(){const r=document.documentElement;if(ui.theme==='light'||ui.theme==='dark')r.dataset.theme=ui.theme;else if(r.dataset.mine)delete r.dataset.theme;r.dataset.mine=ui.theme&&ui.theme!=='auto'?'1':''}
-applyTheme();
+applyTheme();applyAccent();
 function drawSummary(){
   const t=T(),owed=debts(),W=1080,P=64,dark=false;
   const rowsH=t.people.length*64+Math.max(1,owed.length)*72;
@@ -885,7 +944,7 @@ async function shareImage(){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   ask('Summary image',`<p class="mute">Long-press or right-click the image to save or copy it, then send it to your group.</p><img src="${c.toDataURL('image/png')}" alt="Trip summary" style="width:100%;border-radius:12px;border:1px solid var(--line)">`,'Done',()=>null);
 }
-window.tripTest={useCode,ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={routeKm,useCode,ledger,checks,drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 }
 </script>

@@ -1,6 +1,7 @@
 package app.tripsplitter;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -22,10 +23,26 @@ public class MainActivity extends Activity {
     private Uri photoUri;
     private android.webkit.PermissionRequest pendingPerm;
     private String geoOrigin;
+    private String pendTrip, pendName;
+
+    void beginTracking(String trip, String name) {
+        TrackService.prefs(this).edit().putBoolean("on", true).putString("trip", trip).putString("name", name).putFloat("km", 0).apply();
+        Intent i = new Intent(this, TrackService.class);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) Context.class.getMethod("startForegroundService", Intent.class).invoke(this, i);
+            else startService(i);
+        } catch (Exception e) { startService(i); }
+        web.evaluateJavascript("window.trackChanged&&window.trackChanged()", null);
+    }
     private android.webkit.GeolocationPermissions.Callback geoCb;
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == 11 && pendTrip != null) {
+            if (res.length > 0 && res[0] == 0) beginTracking(pendTrip, pendName);
+            else web.evaluateJavascript("window.trackDenied&&window.trackDenied()", null);
+            pendTrip = null;
+        }
         if (code == 10 && geoCb != null) { geoCb.invoke(geoOrigin, res.length > 0 && res[0] == 0, false); geoCb = null; }
         if (code == 9 && pendingPerm != null) {
             if (res.length > 0 && res[0] == 0) pendingPerm.grant(pendingPerm.getResources()); else pendingPerm.deny();
@@ -149,6 +166,9 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() { super.onResume(); if (web != null) web.evaluateJavascript("window.trackChanged&&window.trackChanged()", null); }
+
+    @Override
     protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
 
     @Override
@@ -159,6 +179,28 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface
+        public String tracking() {
+            android.content.SharedPreferences p = TrackService.prefs(MainActivity.this);
+            return "{\"on\":" + p.getBoolean("on", false) + ",\"trip\":\"" + p.getString("trip", "") + "\",\"km\":" + p.getFloat("km", 0) + "}";
+        }
+        @JavascriptInterface
+        public void startTracking(final String trip, final String name) {
+            runOnUiThread(new Runnable() { public void run() {
+                if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != 0) {
+                    pendTrip = trip; pendName = name;
+                    requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, 11);
+                    return;
+                }
+                beginTracking(trip, name);
+            } });
+        }
+        @JavascriptInterface
+        public void stopTracking() {
+            TrackService.prefs(MainActivity.this).edit().putBoolean("on", false).apply();
+            stopService(new Intent(MainActivity.this, TrackService.class));
+        }
+
         @JavascriptInterface
         public void shareImage(String b64, String name) {
             try {
