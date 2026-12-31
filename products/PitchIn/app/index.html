@@ -1024,7 +1024,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.2';
+const APP_VERSION='2.1.3';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1042,6 +1042,33 @@ async function publishInvite(t,code){if(!SYNC_URL)return false;if(!t.inv){t.inv=
     const r=await fetch(SYNC_URL+'/i/'+P.id,{method:'PUT',headers:{'Content-Type':'application/json','X-Auth':P.auth+P.auth},body:JSON.stringify({data:b64u(iv)+'.'+b64u(new Uint8Array(ct))})});return r.ok}catch(e){return false}}
 async function fetchInvite(c){const P=await rcParts(c);const r=await fetch(SYNC_URL+'/i/'+P.id,{cache:'no-store'});if(!r.ok)throw new Error('none');const j=await r.json();if(!j.data)throw new Error('none');
   const [iv,ct]=j.data.split('.');return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},P.key,ub64(ct)))}
+function drawTicket(t,code,link){
+  const W=1080,H=1680,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F=(w,z)=>`${w} ${z}px "Space Grotesk", Inter, system-ui, sans-serif`,acc=ACCENTS[store.me.accent||0];
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
+  x.fillStyle='#0d0f0e';x.fillRect(0,0,W,H);
+  const M=70,TW=W-2*M,TOP=110,CUT=900,BOT=H-110;
+  x.save();rr(M,TOP,TW,BOT-TOP,48);x.clip();
+  const g=x.createLinearGradient(M,TOP,M+TW,CUT);g.addColorStop(0,acc[1]);g.addColorStop(1,acc[3]);x.fillStyle=g;x.fillRect(M,TOP,TW,CUT-TOP);
+  x.fillStyle='#fff';x.fillRect(M,CUT,TW,BOT-CUT);x.restore();
+  x.fillStyle='#0d0f0e';[M,M+TW].forEach(cx=>{x.beginPath();x.arc(cx,CUT,44,0,7);x.fill()});
+  x.strokeStyle='#cfd8d3';x.lineWidth=5;x.setLineDash([18,16]);x.beginPath();x.moveTo(M+60,CUT);x.lineTo(M+TW-60,CUT);x.stroke();x.setLineDash([]);
+  const lg=wrapLogo.complete&&wrapLogo.naturalWidth?wrapLogo:null;
+  if(lg){x.save();rr(M+60,TOP+60,84,84,22);x.clip();x.drawImage(lg,M+60,TOP+60,84,84);x.restore()}
+  x.fillStyle='#0a0a0a';x.font=F(700,44);x.fillText('PitchIn',M+(lg?164:60),TOP+118);
+  x.font=F(700,28);x.textAlign='right';x.fillText('TRIP PASS',M+TW-60,TOP+114);x.textAlign='left';
+  x.font=F(600,30);x.globalAlpha=.7;x.fillText('YOU\u2019RE INVITED TO',M+60,TOP+250);x.globalAlpha=1;
+  let f=96;x.font=F(700,f);while(x.measureText(t.name).width>TW-120&&f>44){f-=4;x.font=F(700,f)}x.fillText(t.name,M+60,TOP+250+f+10);
+  const days=[...new Set(t.expenses.map(e=>e.day))].sort();
+  const cells=[['DATES',days.length?fmtDay(days[0])+(days.length>1?' \u2013 '+fmtDay(days[days.length-1]):''):'Upcoming'],['SQUAD',t.people.length+' people'],['HOST',meOf(t)||store.me.name||'You']];
+  const cw=(TW-120)/3;cells.forEach(([a,b],i)=>{const X=M+60+i*cw;x.globalAlpha=.65;x.font=F(700,26);x.fillStyle='#0a0a0a';x.fillText(a,X,CUT-190);x.globalAlpha=1;x.font=F(700,i?40:34);let bb=b;while(x.measureText(bb).width>cw-12&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb+='…';x.fillText(bb,X,CUT-135)});
+  x.font=F(500,30);x.globalAlpha=.75;x.fillText('Split the bills fairly. Everyone sees the same numbers.',M+60,CUT-60);x.globalAlpha=1;
+  x.fillStyle='#5c5c5c';x.font=F(700,28);x.textAlign='center';x.fillText('ROOM CODE',W/2,CUT+100);
+  x.fillStyle='#0a0a0a';x.font=F(700,130);x.fillText(fmtRc(code),W/2,CUT+235);
+  try{const q=qrcode(0,'M');q.addData(link);q.make();const n=q.getModuleCount(),S=300,cs=S/n,X0=W/2-S/2,Y0=CUT+275;x.fillStyle='#0a0a0a';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(X0+k*cs,Y0+r*cs,cs+.5,cs+.5)}catch(e){}
+  x.fillStyle='#3a3a3a';x.font=F(600,30);x.fillText('Open PitchIn \u2192 Join a trip \u2192 type the code',W/2,BOT-60);x.textAlign='left';
+  x.fillStyle='#9aa59f';x.font=F(600,26);x.textAlign='center';x.fillText('Get PitchIn free \u00b7 kailashamarnath.me/products/PitchIn',W/2,H-50);x.textAlign='left';
+  return c}
 async function shareTrip(){
   const t=T();if(SYNC_URL&&!t.room&&canEdit(t)){t.room={id:rid(16),k:rid(32)};persist();pushNow(t).then(liveConnect)}
   const o=tripPayload(t);
@@ -1054,11 +1081,12 @@ async function shareTrip(){
   if(ok)qr=mk(link,'M');else if(code.length<2800)qr=mk(code,'L');
   $('rcBox').innerHTML=`${ok?`<small class="mute">Room code</small><div class="rc">${fmtRc(t.inv)}</div><p class="mute">Friends tap <b>Join a trip</b> and type this code, or scan the QR.</p>`:`<p class="mute">You're offline, so this uses a long code. It works without internet.</p>`}
   ${qr?`<div class="qrbox" style="max-width:220px;margin:8px auto">${qr}</div>`:''}
-  <div class="actions" style="justify-content:center"><button type="button" ${ok?'':'class="ghost"'} id="cpCode">${ok?'Copy code':'Copy long code'}</button><button type="button" class="ghost" id="cpLink">Copy link</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div>
+  ${ok?'<div class="actions" style="justify-content:center;margin-bottom:0"><button type="button" id="tkBtn">🎟️ Share invite ticket</button></div>':''}<div class="actions" style="justify-content:center"><button type="button" class="ghost" id="cpCode">${ok?'Copy code':'Copy long code'}</button><button type="button" class="ghost" id="cpLink">Copy link</button>${native?'<button type="button" class="ghost" id="shLink">Share…</button>':''}</div>
   <small style="display:block;text-align:left;margin-top:8px">${myRole(t)==='viewer'?'You\u2019re a viewer: this sends your copy back to the host.':'Friends join as members: they can add and edit their own expenses. Change roles in People.'}${t.room?' <b>Live sync is on</b>, so everyone\u2019s changes show up automatically.':''}</small>
   ${ok?`<details style="text-align:left;margin-top:8px"><summary class="mute">No internet where your friend is?</summary><small>Copy the offline code instead. It's long, but works without the server.</small><div class="actions"><button type="button" class="ghost" id="cpLong">Copy offline code</button></div></details>`:''}`;
   const cp=async(v,m)=>{try{await navigator.clipboard.writeText(v);toast(m)}catch(e){copyOrShare(v,'Copy this')}};
   $('cpCode').onclick=ev=>{ev.preventDefault();cp(ok?fmtRc(t.inv):code,'Code copied.')};$('cpLink').onclick=ev=>{ev.preventDefault();cp(link,'Link copied.')};
+  if($('tkBtn'))$('tkBtn').onclick=ev=>{ev.preventDefault();shareImage(drawTicket(t,t.inv,link),t.name.replace(/[^\w-]+/g,'-').toLowerCase()+'-invite.png')};
   if($('cpLong'))$('cpLong').onclick=ev=>{ev.preventDefault();cp(code,'Offline code copied.')};
   if($('shLink'))$('shLink').onclick=ev=>{ev.preventDefault();window.Android.share(`Join "${t.name}" on PitchIn${ok?' with room code '+fmtRc(t.inv):''}: ${link}`,'Join trip','')};
 }
@@ -1392,7 +1420,7 @@ function openWrapped(){
   $('wPh').onchange=e=>{photos.length=0;const fs=[...e.target.files].slice(0,4);let left=fs.length;fs.forEach(f=>{const im=new Image();im.onload=()=>{photos.push(im);if(--left===0)draw()};im.onerror=()=>{if(--left===0)draw()};im.src=URL.createObjectURL(f)})};
   draw();
 }
-window.tripTest={actsAs,revAlerts,pairLines,proCheck,commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={drawTicket,actsAs,revAlerts,pairLines,proCheck,commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 setTimeout(checkUpdate,1500);
 }
