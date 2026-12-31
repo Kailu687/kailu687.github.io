@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trip splitter</title>
+<meta name="claude:search" content="A trip expense splitter for groups. Add the people on a trip, log each day's expenses with who paid and who shared them, split equally or by exact amounts, and see who owes whom with a Mark paid button. Works on phones and laptops, keeps several trips, and backs up to a file. Similar to a bill-splitting or shared-expenses app.">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--card:light-dark(#f6f6f6,#111);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0c1f15);--fieldink:light-dark(#0a0a0a,#b8f5d0);--acc:light-dark(#0a0a0a,#b8f5d0);--accink:light-dark(#fff,#000);--bad:light-dark(#b3261e,#ff9b93);--pad:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top,0px)}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;margin:0}
+h2{font-size:1.15rem;margin:24px 0 8px}
+h3{font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+textarea{min-height:120px;font:13px/1.4 ui-monospace,monospace}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--acc);margin:0;flex:none}
+:focus-visible{outline:3px solid #2f9e66;outline-offset:2px}
+button{min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--acc);color:var(--accink);font-weight:600;cursor:pointer}
+button.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+button.link{background:none;color:var(--mute);padding:10px 8px;font-weight:500}
+button.danger{background:none;color:var(--bad);border:1px solid var(--line)}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+small,.mute{color:var(--mute);font-size:14px}
+.wrap{max-width:1240px;margin:auto;padding:0 16px}
+
+/* top band */
+header{background:var(--field);color:var(--fieldink)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-top:18px;padding-bottom:20px}
+.tripsel{display:flex;align-items:center;gap:8px}
+.tripsel select{width:auto;max-width:60vw;background:transparent;border:0;padding:4px 28px 4px 0;font:700 1.35rem "Space Grotesk",Inter,sans-serif;color:inherit;min-height:0}
+.big{font-size:clamp(2rem,7vw,3.2rem);line-height:1.05}
+.stats{display:flex;gap:24px;flex-wrap:wrap}
+.stats div small{color:inherit;opacity:.75;display:block}
+.stats b{font:700 1.2rem "Space Grotesk",Inter,sans-serif}
+
+/* nav */
+nav{position:fixed;inset:auto 0 0 0;z-index:5;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + var(--pad))}
+nav a{flex:1;text-align:center;padding:10px 2px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;border-radius:10px;min-height:44px}
+nav a.on{color:var(--ink);background:var(--field)}
+main{padding-bottom:calc(96px + var(--pad))}
+.fab{position:fixed;right:16px;bottom:calc(76px + var(--pad));z-index:6;border-radius:999px;padding:14px 22px;box-shadow:0 6px 20px #0004}
+
+/* list rows */
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .amt{font:700 1.05rem "Space Grotesk",Inter,sans-serif;white-space:nowrap;text-align:right}
+.row.tap{cursor:pointer}
+.row.top{align-items:flex-start}
+.tap{cursor:pointer}
+.day{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding:4px 0;margin-top:24px}
+.day h3{font-size:1.05rem}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--ink);font-size:16px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;margin:0;color:var(--ink);font-size:15px;cursor:pointer}
+.chip:has(input:checked){background:var(--field);color:var(--fieldink);border-color:transparent}
+.chip input{display:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{background:none;color:var(--mute);min-height:38px;padding:6px 14px}
+.seg button.on{background:var(--acc);color:var(--accink)}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.pos{color:#1d7a4a}.neg{color:var(--bad)}
+:root[data-theme=dark] .pos{color:var(--mint)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pos{color:var(--mint)}}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-top:16px}
+.toolbar input{flex:1}
+
+/* dialog */
+dialog{border:0;padding:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(560px,100vw - 24px);max-height:92vh}
+dialog::backdrop{background:#0008}
+dialog form{padding:20px;overflow:auto;max-height:92vh}
+dialog .head{display:flex;justify-content:space-between;align-items:center}
+.err{color:var(--bad);min-height:1.4em;font-size:14px;margin-top:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + var(--pad));z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px #0005;max-width:calc(100vw - 32px)}
+.toast button{background:none;color:inherit;text-decoration:underline;min-height:32px;padding:4px}
+.toast[hidden]{display:none}
+.scan{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.ghostbtn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;background:var(--field);color:var(--fieldink);font-weight:600;cursor:pointer;margin:0;font-size:16px}
+.items .row{padding:8px 0}.items .chips{margin-top:6px}.items .chip{padding:4px 10px;font-size:13px}
+
+@media (max-width:600px){
+  dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:18px 18px 0 0}
+  dialog form{padding-bottom:calc(20px + var(--pad))}
+}
+@media (min-width:900px){
+  .shell{display:grid;grid-template-columns:220px minmax(0,1fr)}
+  header .wrap{padding-left:236px}
+  nav{position:sticky;top:0;align-self:start;flex-direction:column;border:0;border-right:1px solid var(--line);min-height:calc(100vh - 160px);padding:16px 12px;gap:4px}
+  nav a{flex:none;text-align:left;padding:12px 14px;font-size:15px}
+  main{padding-bottom:40px}
+  .fab{bottom:24px;right:24px}
+  .toast{bottom:24px}
+  .two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start}
+  .two aside{position:sticky;top:16px}
+}
+@media (prefers-reduced-motion:no-preference){nav a,button,.chip{transition:background .15s,color .15s}}
+
+/* polish */
+.av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font:700 14px "Space Grotesk",Inter,sans-serif;color:#0a0a0a;flex:none}
+.avs{display:inline-flex}.avs .av{width:22px;height:22px;font-size:10px;margin-left:-6px;border:2px solid var(--card)}.avs .av:first-child{margin-left:0}
+.ex{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:16px;padding:14px;margin-top:10px;border:0}
+.ex .main{flex:1}
+.ex .meta{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.day{border-bottom:0;margin-top:28px;padding:0 4px}
+.day h3{font-size:.95rem;color:var(--mute);font-weight:600}
+.pay{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:14px;margin-top:10px}
+.pay .arrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pay .arrow svg{flex:none;color:var(--mute)}
+@media(max-width:600px){.pay{grid-template-columns:1fr auto}.pay .btns{grid-column:1/-1}.pay .btns button{width:100%}}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px}
+nav a svg{width:22px;height:22px}
+@media(min-width:900px){nav a{flex-direction:row;gap:12px}}
+header{border-radius:0 0 28px 28px}
+@media(min-width:900px){header{border-radius:0}}
+.card{border-radius:18px}
+.fab{font-size:16px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div>
+    <div class="tripsel"><label for="tripPick" style="position:absolute;left:-999px">Trip</label><select id="tripPick"></select></div>
+    <div class="big" id="total">₹0</div>
+    <small style="color:inherit;opacity:.75">spent on this trip</small>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+<div class="shell"><nav id="nav" aria-label="Sections"></nav>
+<main><div class="wrap" id="view"></div></main></div>
+<button class="fab" id="fab" type="button">+ Add expense</button>
+
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+
+<script>
+{
+const KEY='tripsplit.v2', OLD='trip';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sum=a=>a.reduce((t,x)=>t+x,0);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>{const n=new Date();return new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const native=window.Android&&typeof window.Android.share==='function';
+
+/* ---------- storage ---------- */
+function blankTrip(name){return{id:uid(),name:name||'My trip',cur:'₹',people:[],expenses:[],payments:[],created:Date.now()}}
+function normTrip(t){
+  t.people=Array.isArray(t.people)?t.people.map(String):[];
+  t.expenses=Array.isArray(t.expenses)?t.expenses:[];
+  t.payments=Array.isArray(t.payments)?t.payments:[];
+  t.expenses.forEach(e=>{if(!e.id)e.id=uid();if(!Array.isArray(e.for))e.for=[];e.amount=Math.round(+e.amount)||0});
+  t.payments.forEach(p=>{if(!p.id)p.id=uid();p.amount=Math.round(+p.amount)||0});
+  if(!t.id)t.id=uid();if(!t.name)t.name='My trip';if(!t.cur)t.cur='₹';
+  return t;
+}
+let store=null;
+try{store=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!store||!Array.isArray(store.trips)||!store.trips.length){
+  store={cur:null,trips:[]};
+  let old=null;try{old=JSON.parse(localStorage.getItem(OLD))}catch(e){}
+  if(old&&Array.isArray(old.people)){store.trips.push(normTrip(Object.assign(blankTrip('My trip'),old)))}  /* old key is left untouched */
+  else store.trips.push(blankTrip('My trip'));
+}
+store.trips.forEach(normTrip);
+if(!store.trips.some(t=>t.id===store.cur))store.cur=store.trips[0].id;
+let saveOk=true;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store));saveOk=true}catch(e){saveOk=false}}
+const T=()=>store.trips.find(t=>t.id===store.cur);
+
+/* ---------- maths (amounts are in paise) ---------- */
+const money=(p,t=T())=>(p<0?'−':'')+t.cur+(Math.abs(p)/100).toLocaleString('en-IN',{minimumFractionDigits:Math.abs(p)%100?2:0,maximumFractionDigits:2});
+function share(e,p){
+  if(!e.for.includes(p))return 0;
+  if(e.shares)return e.shares[p]||0;
+  const i=e.for.indexOf(p),n=e.for.length;
+  return Math.floor(e.amount/n)+(i<e.amount%n?1:0);
+}
+const due=(e,p)=>p===e.payer||(e.paid||[]).includes(p)?0:share(e,p);
+function pairDebts(t=T()){
+  const out=[];
+  t.people.forEach((a,i)=>t.people.slice(i+1).forEach(b=>{
+    let v=0;
+    t.expenses.forEach(e=>{if(e.payer===b)v+=due(e,a);if(e.payer===a)v-=due(e,b)});
+    t.payments.forEach(p=>{if(p.from===a&&p.to===b)v-=p.amount;if(p.from===b&&p.to===a)v+=p.amount});
+    if(v>0)out.push({from:a,to:b,amount:v});
+    if(v<0)out.push({from:b,to:a,amount:-v});
+  }));
+  return out;
+}
+function net(t=T()){
+  const n=Object.fromEntries(t.people.map(p=>[p,0]));
+  t.expenses.forEach(e=>e.for.forEach(p=>{const v=due(e,p);if(v){n[p]=(n[p]||0)-v;n[e.payer]=(n[e.payer]||0)+v}}));
+  t.payments.forEach(p=>{n[p.from]=(n[p.from]||0)+p.amount;n[p.to]=(n[p.to]||0)-p.amount});
+  return n;
+}
+function simpleDebts(t=T()){
+  const n=net(t),cr=[],db=[],out=[];
+  Object.entries(n).forEach(([p,v])=>{if(v>0)cr.push([p,v]);if(v<0)db.push([p,-v])});
+  cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);
+  let i=0,j=0;
+  while(i<db.length&&j<cr.length){
+    const x=Math.min(db[i][1],cr[j][1]);
+    if(x>0)out.push({from:db[i][0],to:cr[j][0],amount:x});
+    db[i][1]-=x;cr[j][1]-=x;
+    if(!db[i][1])i++;if(!cr[j][1])j++;
+  }
+  return out;
+}
+const debts=()=>ui.simple?simpleDebts():pairDebts();
+const paidBy=(p,t=T())=>sum(t.expenses.filter(e=>e.payer===p).map(e=>e.amount));
+const shareOf=(p,t=T())=>sum(t.expenses.map(e=>share(e,p)));
+
+/* ---------- ui state ---------- */
+const TABS={expenses:'Expenses',balances:'Balances',settle:'Settle up',people:'People',trip:'Settings'};
+let ui=Object.assign({simple:false,q:'',me:''},(()=>{try{return JSON.parse(localStorage.getItem('tripsplit.ui'))||{}}catch(e){return{}}})());
+let tab=(location.hash.slice(1) in TABS)?location.hash.slice(1):'expenses';
+let undoState=null,toastTimer=null;
+const saveUi=()=>{try{localStorage.setItem('tripsplit.ui',JSON.stringify({simple:ui.simple,me:ui.me,theme:ui.theme}))}catch(e){}};
+
+function commit(msg,undoable){
+  if(undoable)undoState=undoable;
+  persist();render();
+  if(!saveOk)msg='Could not save on this device. Make a backup in Trip & backup.';
+  if(msg)toast(msg,!!undoable);
+}
+function snapshot(){return JSON.stringify(store)}
+function toast(m,canUndo){
+  $('toastMsg').textContent=m;$('toastUndo').hidden=!canUndo;$('toast').hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').hidden=true;undoState=null},canUndo?6000:2500);
+}
+$('toastUndo').onclick=()=>{if(undoState){store=JSON.parse(undoState);undoState=null;persist();render();toast('Undone.')}};
+
+/* ---------- views ---------- */
+const COLS=['#b8f5d0','#ffd6a5','#cdb4ff','#a0e7ff','#ffadad','#fdffb6','#bde0fe','#ffc6ff','#caffbf','#e4c1f9'];
+const av=(p,cls='av')=>{const i=Math.max(0,T().people.indexOf(p));return `<span class="${cls}" style="background:${COLS[i%COLS.length]}" title="${esc(p)}">${esc((p.trim()[0]||'?').toUpperCase())}</span>`};
+const avs=ps=>`<span class="avs">${ps.slice(0,6).map(p=>av(p)).join('')}${ps.length>6?`<span class="av" style="background:var(--line)">+${ps.length-6}</span>`:''}</span>`;
+const ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const ICON={expenses:'<path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h5"/>',balances:'<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',settle:'<path d="M3 12l5 5L21 4"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',trip:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+const row=(l,r,cls='',attrs='')=>`<div class="row ${cls}" ${attrs}><div>${l}</div>${r}</div>`;
+function whoLine(e){
+  const t=T(),n=e.for.length;
+  const all=n===t.people.length&&t.people.length>2?'everyone':e.for.map(esc).join(', ');
+  return `${esc(e.payer)} paid · ${e.shares?'exact split':'split'} ${n===1?'for':'between'} ${all}`;
+}
+function paidBox(e){
+  const others=e.for.filter(p=>p!==e.payer);if(!others.length)return '';
+  const done=others.filter(p=>(e.paid||[]).includes(p)).length;
+  return `<details ${ui.open===e.id?'open':''} data-open="${e.id}"><summary>${done===others.length?'Everyone paid back':`Paid back: ${done} of ${others.length}`} ▾</summary>${others.map(p=>`<label class="chk"><input type="checkbox" data-paid="${e.id}" data-p="${esc(p)}" ${(e.paid||[]).includes(p)?'checked':''}>${esc(p)} paid back ${money(share(e,p))}</label>`).join('')}</details>`;
+}
+function sidePanel(){
+  const t=T(),n=net(t),max=Math.max(1,...t.people.map(p=>Math.abs(n[p]||0)));
+  if(!t.people.length)return '';
+  return `<div class="card"><h3>Where everyone stands</h3>${t.people.map(p=>{const v=n[p]||0;return `<div style="margin-top:12px"><div class="row" style="padding:0;border:0"><span>${esc(p)}</span><b class="${v>0?'pos':v<0?'neg':''}">${v>0?'gets '+money(v):v<0?'owes '+money(-v):'settled'}</b></div><div class="bar"><i style="width:${Math.abs(v)/max*100}%;${v<0?'background:var(--bad)':''}"></i></div></div>`}).join('')}<div class="actions"><a href="#settle" class="mute">Settle up →</a></div></div>`;
+}
+const V={
+expenses(){
+  const t=T();
+  if(t.people.length<2)return `<div class="empty"><h2>Start with the people</h2><p>Add at least two people on this trip, then log expenses day by day.</p><button type="button" data-go="people">Add people</button></div>`;
+  const q=ui.q.trim().toLowerCase();
+  const list=t.expenses.filter(e=>!q||(e.what+' '+e.payer+' '+e.for.join(' ')+' '+e.day).toLowerCase().includes(q));
+  const days=[...new Set(list.map(e=>e.day))].sort().reverse();
+  const body=days.map(day=>{
+    const es=list.filter(e=>e.day===day);
+    const d=new Date(day+'T00:00');
+    const label=isNaN(d)?esc(day):d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+    return `<div class="day"><h3>${label}</h3><b>${money(sum(es.map(e=>e.amount)))}</b></div>`+
+      es.map(e=>`<div class="ex">${av(e.payer)}<div class="main"><div class="tap" data-edit="${e.id}" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.what)}</b><span class="amt">${money(e.amount)}</span></div><small style="display:block">${whoLine(e)}</small></div><div class="meta">${avs(e.for)}</div>${paidBox(e)}</div></div>`).join('');
+  }).join('');
+  return `<div class="two"><section><div class="toolbar"><input id="q" type="search" placeholder="Search expenses" value="${esc(ui.q)}" aria-label="Search expenses"></div>${body||`<div class="empty">${q?'No expenses match.':'No expenses yet. Tap Add expense to log the first one.'}</div>`}</section><aside>${sidePanel()}</aside></div>`;
+},
+balances(){
+  const t=T(),n=net(t),owed=debts();
+  if(!t.people.length)return `<div class="empty">Add people first.</div>`;
+  const me=t.people.includes(ui.me)?ui.me:'';
+  const pick=`<label for="me">Show it from one person's side</label><select id="me"><option value="">Everyone</option>${t.people.map(p=>`<option ${p===me?'selected':''}>${esc(p)}</option>`).join('')}</select>`;
+  const card=p=>{
+    const v=n[p]||0,pays=owed.filter(x=>x.from===p),gets=owed.filter(x=>x.to===p);
+    return `<div class="card"><div class="row" style="padding-top:0"><h3 style="display:flex;gap:10px;align-items:center">${av(p)}${esc(p)}</h3><b class="${v>0?'pos':v<0?'neg':''}">${v>0?'gets back '+money(v):v<0?'owes '+money(-v):'all settled'}</b></div>
+    <div class="split" style="margin:8px 0"><div><small>Paid for others</small><div><b>${money(paidBy(p))}</b></div></div><div><small>Own share of costs</small><div><b>${money(shareOf(p))}</b></div></div></div>
+    ${pays.map(x=>row(`Pays ${esc(x.to)}`,`<span class="amt">${money(x.amount)}</span> <button type="button" class="ghost" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Mark paid</button>`)).join('')}
+    ${gets.map(x=>row(`Gets from ${esc(x.from)}`,`<span class="amt pos">${money(x.amount)}</span>`)).join('')}
+    ${!pays.length&&!gets.length?'<small>Nothing to pay or receive.</small>':''}</div>`;
+  };
+  return `<div style="max-width:420px">${pick}</div>${modeSeg()}<div class="grid" style="margin-top:12px">${(me?[me]:t.people).map(card).join('')}</div>`;
+},
+settle(){
+  const t=T(),owed=debts();
+  const list=owed.length?owed.map(x=>`<div class="pay"><div class="arrow">${av(x.from)}<b>${esc(x.from)}</b>${ARROW}${av(x.to)}<b>${esc(x.to)}</b></div><span class="amt" style="font:700 1.2rem 'Space Grotesk',Inter,sans-serif">${money(x.amount)}</span><div class="btns"><button type="button" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Mark paid</button></div></div>`).join(''):`<div class="empty">${t.expenses.length?'Everyone is settled up.':'Nothing to settle yet.'}</div>`;
+  const pays=t.payments.slice().reverse().map(p=>row(`${esc(p.from)} paid ${esc(p.to)}<small style="display:block">${p.at?new Date(p.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}</small>`,`<span style="display:flex;gap:4px;align-items:center"><span class="amt">${money(p.amount)}</span><button type="button" class="link" data-delpay="${p.id}" aria-label="Delete payment">Delete</button></span>`)).join('');
+  return `<div class="two"><section>${modeSeg()}<h2>Who pays whom</h2>${list}
+  <div class="actions"><button type="button" class="ghost" id="partBtn">Record a part payment</button><button type="button" id="imgBtn">Share as image</button><button type="button" class="ghost" id="shareBtn">${native?'Share summary':'Copy summary'}</button></div>
+  ${pays?`<h2>Payments made</h2>${pays}`:''}</section><aside>${sidePanel()}</aside></div>`;
+},
+people(){
+  const t=T();
+  return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2><form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
+  ${t.people.map((p,i)=>{const used=t.expenses.some(e=>e.payer===p||e.for.includes(p))||t.payments.some(x=>x.from===p||x.to===p);
+    return row(`<span style="display:flex;gap:12px;align-items:center">${av(p)}<span>${esc(p)}<small style="display:block">${used?`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`:'no expenses yet'}</small></span></span>`,`<span><button type="button" class="link" data-ren="${i}">Rename</button>${used?'':`<button type="button" class="link" data-delp="${i}">Remove</button>`}</span>`)}).join('')||'<div class="empty">No one added yet.</div>'}</div>`;
+},
+trip(){
+  const t=T();
+  return `<div style="max-width:640px">
+  <h2>Appearance</h2>
+  <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
+  <h2>This trip</h2>
+  <div class="split"><div><label for="tname">Trip name</label><input id="tname" value="${esc(t.name)}"></div><div><label for="tcur">Currency symbol</label><input id="tcur" value="${esc(t.cur)}" maxlength="4"></div></div>
+  <div class="actions"><button type="button" id="newTrip" class="ghost">Start a new trip</button><button type="button" id="delTrip" class="danger">Delete this trip</button></div>
+  <h2>Backup and move to another device</h2>
+  <p class="mute">Your trips are saved only on this device. Make a backup now and then, and use it to move your trips to the app or another phone or laptop.</p>
+  <div class="actions"><button type="button" id="exportBtn">${native?'Share backup file':'Back up this trip'}</button><button type="button" class="ghost" id="exportAll">Back up all trips</button></div>
+  <h2>Restore or import</h2>
+  <p class="mute">Choose a backup file, or paste its text. It is added as a new trip, so nothing you have now is replaced.</p>
+  <label for="file">Backup file</label><input id="file" type="file" accept=".json,application/json,text/plain">
+  <label for="paste">Or paste backup text</label><textarea id="paste" placeholder='{"people":[...],"expenses":[...]}'></textarea>
+  <div class="actions"><button type="button" id="importBtn">Import</button></div>
+  <div class="err" id="impErr"></div>
+  <p class="mute" style="margin-top:32px">${store.trips.length} trip${store.trips.length>1?'s':''} on this device · ${saveOk?'saved':'not saved'}.</p></div>`;
+}
+};
+const modeSeg=()=>`<div class="seg" style="margin-top:16px" role="group" aria-label="Settle mode"><button type="button" data-mode="0" class="${ui.simple?'':'on'}">Person to person</button><button type="button" data-mode="1" class="${ui.simple?'on':''}">Fewest payments</button></div>`;
+
+function render(){
+  const t=T();
+  $('tripPick').innerHTML=store.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('')+'<option value="+">+ New trip…</option>';
+  $('total').textContent=money(sum(t.expenses.map(e=>e.amount)));
+  const owed=debts(),open=sum(owed.map(x=>x.amount));
+  const days=new Set(t.expenses.map(e=>e.day)).size;
+  $('stats').innerHTML=[[t.people.length,'people'],[t.expenses.length,'expenses'],[days,days===1?'day':'days'],[money(open),'still to settle']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
+  $('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg><span>${v}</span></a>`).join('');
+  $('view').innerHTML=V[tab]();
+  $('fab').hidden=!(tab==='expenses'||tab==='balances')||t.people.length<2;
+}
+
+/* ---------- expense editor ---------- */
+function openExpense(id){
+  const t=T(),e=id?t.expenses.find(x=>x.id===id):null;
+  const d=e?{...e}:{day:today(),what:'',amount:0,payer:ui.me&&t.people.includes(ui.me)?ui.me:t.people[0],for:[...t.people]};
+  const exact=!!d.shares;
+  $('dlgForm').innerHTML=`<div class="head"><h2 style="margin:0">${e?'Edit expense':'Add expense'}</h2><button type="button" class="link" data-close>Close</button></div>
+  <div class="scan"><label class="ghostbtn" for="xbill">Scan a bill</label><input id="xbill" type="file" accept="image/*" capture="environment" hidden><small id="xscan">Take a photo or upload one. It fills in the amount, date and items.</small></div>
+  <label for="xwhat">What was it for?</label><input id="xwhat" value="${esc(d.what)}" placeholder="Lunch, taxi, hotel…" autocomplete="off" required>
+  <div class="split"><div><label for="xamt">Amount (${esc(t.cur)})</label><input id="xamt" type="number" inputmode="decimal" step="0.01" min="0" value="${d.amount?d.amount/100:''}" required></div>
+  <div><label for="xday">Date</label><input id="xday" type="date" value="${esc(d.day)}" required></div></div>
+  <label for="xpayer">Who paid?</label><select id="xpayer">${t.people.map(p=>`<option ${p===d.payer?'selected':''}>${esc(p)}</option>`).join('')}</select>
+  <div class="row" style="border:0;padding-bottom:0;flex-wrap:wrap"><label style="margin:12px 0 4px;flex:none">Shared by</label><div class="seg"><button type="button" data-split="eq" class="${exact?'':'on'}">Equally</button><button type="button" data-split="ex" class="${exact?'on':''}">Exact amounts</button><button type="button" data-split="it" hidden id="itBtn">By item</button></div></div>
+  <div id="xsplit"></div>
+  <div class="err" id="xerr"></div>
+  <div class="actions" style="justify-content:space-between"><span>${e?`<button type="button" class="danger" id="xdel">Delete</button>`:''}</span><button id="xsave">${e?'Save changes':'Add expense'}</button></div>`;
+  const state={exact,items:null,for:new Set(d.for),shares:{...(d.shares||{})}};
+  const drawSplit=()=>{
+    if(state.items){
+      $('xsplit').innerHTML=`<div class="items"><small>Tick who had each item. Tax and service charge are shared in proportion.</small>${state.items.map((it,k)=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><input data-iname="${k}" value="${esc(it.name)}" style="min-height:36px;padding:6px 8px"><input data-iamt="${k}" type="number" step="0.01" value="${it.amt/100}" style="max-width:110px;min-height:36px;padding:6px 8px"></div><div class="chips">${t.people.map((p,i)=>`<label class="chip"><input type="checkbox" data-ip="${k}|${i}" ${it.who.has(p)?'checked':''}>${esc(p)}</label>`).join('')}</div></div>`).join('')}</div><small id="xleft"></small>`;
+      left();return;
+    }
+    $('xsplit').innerHTML=state.exact
+      ?t.people.map((p,i)=>`<div class="row" style="padding:6px 0"><span>${esc(p)}</span><input data-sh="${i}" type="number" inputmode="decimal" step="0.01" min="0" style="max-width:140px" value="${state.shares[p]?state.shares[p]/100:''}" placeholder="0" aria-label="${esc(p)}'s share"></div>`).join('')+'<small id="xleft"></small>'
+      :`<div class="chips">${t.people.map((p,i)=>`<label class="chip"><input type="checkbox" data-for="${i}" ${state.for.has(p)?'checked':''}>${esc(p)}</label>`).join('')}</div><div class="actions" style="margin-top:8px"><button type="button" class="link" data-all="1">Everyone</button><button type="button" class="link" data-all="0">No one</button></div><small id="xleft"></small>`;
+    left();
+  };
+  const itemShares=amt=>{
+    const base={};let tot=0;
+    state.items.forEach(it=>{const w=[...it.who];if(!w.length||!(it.amt>0))return;tot+=it.amt;w.forEach((p,j)=>{base[p]=(base[p]||0)+Math.floor(it.amt/w.length)+(j<it.amt%w.length?1:0)})});
+    if(!tot)return{};
+    const out={};let given=0;const ps=Object.keys(base);
+    ps.forEach(p=>{out[p]=Math.floor(base[p]*amt/tot);given+=out[p]});
+    for(let i=0;given<amt;i=(i+1)%ps.length){out[ps[i]]++;given++}
+    return out;
+  };
+  const left=()=>{
+    const amt=Math.round(($('xamt').value||0)*100);
+    if(state.items){const sh=itemShares(amt);$('xleft').textContent=Object.entries(sh).map(([p,v])=>p+' '+money(v)).join(' · ');return}
+    if(state.exact){const s=sum(Object.values(state.shares));$('xleft').textContent=amt?(s===amt?'Adds up.':(amt-s>0?money(amt-s)+' left to assign':money(s-amt)+' too much')):''}
+    else $('xleft').textContent=state.for.size&&amt?money(Math.round(amt/state.for.size))+' each':'';
+  };
+  drawSplit();
+  const f=$('dlgForm');
+  f.oninput=ev=>{
+    const el=ev.target;
+    if(el.dataset.for!==undefined){const p=t.people[el.dataset.for];el.checked?state.for.add(p):state.for.delete(p)}
+    if(el.dataset.ip){const[k,i]=el.dataset.ip.split('|');const w=state.items[k].who,p=t.people[i];el.checked?w.add(p):w.delete(p)}
+    if(el.dataset.iamt!==undefined)state.items[el.dataset.iamt].amt=Math.round((el.value||0)*100);
+    if(el.dataset.iname!==undefined)state.items[el.dataset.iname].name=el.value;
+    if(el.id==='xbill'&&el.files[0]){scanBill(el.files[0],r=>{
+      if(r.total)$('xamt').value=r.total/100;if(r.date)$('xday').value=r.date;if(r.name&&!$('xwhat').value)$('xwhat').value=r.name;
+      if(r.items.length){state.items=r.items.map(x=>({...x,who:new Set(t.people)}));state.exact=false;const ib=$('itBtn');ib.hidden=false;f.querySelectorAll('[data-split]').forEach(x=>x.classList.toggle('on',x===ib))}
+      drawSplit();
+    })}
+    if(el.dataset.sh!==undefined){state.shares[t.people[el.dataset.sh]]=Math.round((el.value||0)*100)}
+    left();
+  };
+  f.onclick=ev=>{
+    const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.close!==undefined){ev.preventDefault();$('dlg').close()}
+    if(b.dataset.split){ev.preventDefault();if(b.dataset.split==='it'&&!state.items)return;state.itemsOn=b.dataset.split==='it';if(!state.itemsOn){state.saved=state.items||state.saved;state.items=null}else state.items=state.items||state.saved;state.exact=b.dataset.split==='ex';f.querySelectorAll('[data-split]').forEach(x=>x.classList.toggle('on',x===b));drawSplit()}
+    if(b.dataset.all){ev.preventDefault();state.for=new Set(b.dataset.all==='1'?t.people:[]);drawSplit()}
+    if(b.id==='xdel'){ev.preventDefault();const s=snapshot();t.expenses=t.expenses.filter(x=>x.id!==e.id);$('dlg').close();commit('Expense deleted.',s)}
+  };
+  f.onsubmit=ev=>{
+    ev.preventDefault();
+    const what=$('xwhat').value.trim(),amount=Math.round(($('xamt').value||0)*100),day=$('xday').value,payer=$('xpayer').value;
+    const err=m=>{$('xerr').textContent=m};
+    if(!what)return err('Say what it was for.');
+    if(!(amount>0))return err('Enter an amount.');
+    if(!day)return err('Pick a date.');
+    let rec={id:e?e.id:uid(),day,what,amount,payer};
+    if(state.items){
+      const sh=Object.fromEntries(Object.entries(itemShares(amount)).filter(([p,v])=>v>0));
+      if(!Object.keys(sh).length)return err('Tick who had the items.');
+      rec.for=t.people.filter(p=>sh[p]);rec.shares=sh;
+    }else if(state.exact){
+      const sh=Object.fromEntries(Object.entries(state.shares).filter(([p,v])=>v>0&&t.people.includes(p)));
+      if(sum(Object.values(sh))!==amount)return err('The exact amounts must add up to '+money(amount)+'.');
+      rec.for=t.people.filter(p=>sh[p]);rec.shares=sh;
+    }else{
+      rec.for=t.people.filter(p=>state.for.has(p));
+      if(!rec.for.length)return err('Pick who shared it.');
+    }
+    if(e&&e.paid)rec.paid=e.paid.filter(p=>rec.for.includes(p)&&p!==payer);
+    const s=snapshot();
+    if(e)t.expenses[t.expenses.findIndex(x=>x.id===e.id)]=rec;else t.expenses.push(rec);
+    $('dlg').close();commit(e?'Saved.':'Expense added.',e?s:null);
+  };
+  $('dlg').showModal();
+  if(!e)setTimeout(()=>$('xwhat').focus(),50);
+}
+
+/* ---------- bill scanning (on device) ---------- */
+let ocrWorker=null;
+async function getWorker(st){
+  if(ocrWorker)return ocrWorker;
+  if(!window.Tesseract){await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='ocr/tesseract.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+  const base=new URL('ocr/',location.href).href;
+  ocrWorker=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+'core',langPath:base,workerBlobURL:false,gzip:true,
+    logger:m=>{if(m.status==='recognizing text')st('Reading the bill… '+Math.round(m.progress*100)+'%');else st('Getting ready… '+(m.progress?Math.round(m.progress*100)+'%':''))}});
+  return ocrWorker;
+}
+function shrink(file){return new Promise(ok=>{const img=new Image();img.onload=()=>{const k=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(img,0,0,c.width,c.height);ok(c)};img.onerror=()=>ok(file);img.src=URL.createObjectURL(file)})}
+function parseBill(text){
+  const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean);
+  const num=l=>{const m=l.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g,'0').match(/(\d{1,3}(?:,\d{2,3})+|\d+)(?:[.,](\d{2}))?\s*$/);return m?Math.round(parseFloat(m[1].replace(/,/g,'')+'.'+(m[2]||'0'))*100):null};
+  let total=null;
+  const tl=lines.filter(l=>/(grand\s*total|net\s*(amount|payable|total)|amount\s*payable|total\s*amount|bill\s*amount|^total|total\s*(rs|inr|₹)?\s*[:.]?\s*[\d₹])/i.test(l)&&!/sub\s*-?\s*total|total\s*(qty|items?)/i.test(l));
+  const tv=tl.map(num).filter(v=>v>0);if(tv.length)total=Math.max(...tv);
+  const skip=/total|tax|gst|cgst|sgst|vat|service|round|discount|cash|change|card|upi|paid|balance|qty|date|time|bill\s*no|invoice|table|phone|tel|gstin|fssai|thank/i;
+  const items=[];
+  lines.forEach(l=>{if(skip.test(l))return;const v=num(l);if(!(v>0)||v>=(total||Infinity))return;const name=l.replace(/[\d₹.,:x×@\s-]+$/i,'').replace(/^\d+[.)]?\s*/,'').trim();if(name.length<2||!/[a-z]{2}/i.test(name))return;items.push({name:name.slice(0,40),amt:v})});
+  if(!total){const all=lines.map(num).filter(v=>v>0&&v<1e9);if(all.length)total=Math.max(...all)}
+  let date=null;const dm=text.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if(dm){let[_,dd,mm,yy]=dm;if(yy.length===2)yy='20'+yy;if(+mm<=12&&+dd<=31)date=`${yy}-${mm.padStart(2,'0')}-${dd.padStart(2,'0')}`}
+  const name=(lines.find(l=>/[a-z]{3}/i.test(l)&&!/gstin|invoice|tax|bill|phone|tel|date/i.test(l))||'').replace(/[^\w &'.-]/g,'').trim().slice(0,40);
+  return{total,date,name,items:items.length>=2?items.slice(0,30):[],text};
+}
+async function scanBill(file,done){
+  const st=m=>{const x=$('xscan');if(x)x.textContent=m};
+  try{
+    st('Getting ready…');const w=await getWorker(st);const img=await shrink(file);
+    const {data}=await w.recognize(img);const r=parseBill(data.text||'');
+    st(r.total?`Found ${money(r.total)}${r.items.length?` and ${r.items.length} items`:''}. Check the numbers before saving.`:'Couldn\u2019t find a total. Type the amount in.');
+    done(r);
+  }catch(e){st('Couldn\u2019t read that photo. Try a clearer, flatter shot.');console.error(e)}
+}
+
+/* ---------- small dialogs ---------- */
+function ask(title,fields,okText,onOk){
+  $('dlgForm').innerHTML=`<div class="head"><h2 style="margin:0">${esc(title)}</h2><button type="button" class="link" data-close>Close</button></div>${fields}<div class="err" id="aerr"></div><div class="actions" style="justify-content:flex-end"><button>${esc(okText)}</button></div>`;
+  const f=$('dlgForm');
+  f.onclick=ev=>{const b=ev.target.closest('[data-close]');if(b){ev.preventDefault();$('dlg').close()}};
+  f.oninput=null;
+  f.onsubmit=ev=>{ev.preventDefault();const m=onOk();if(m)$('aerr').textContent=m;else $('dlg').close()};
+  $('dlg').showModal();
+  const first=f.querySelector('input,select');if(first)setTimeout(()=>first.focus(),50);
+}
+function partPayment(){
+  const t=T();
+  const opts=t.people.map(p=>`<option>${esc(p)}</option>`).join('');
+  ask('Record a payment',`<div class="split"><div><label for="pf">From</label><select id="pf">${opts}</select></div><div><label for="pt">To</label><select id="pt">${t.people.map((p,i)=>`<option ${i===1?'selected':''}>${esc(p)}</option>`).join('')}</select></div></div><label for="pa">Amount (${esc(t.cur)})</label><input id="pa" type="number" inputmode="decimal" step="0.01" min="0">`,'Save payment',()=>{
+    const from=$('pf').value,to=$('pt').value,amount=Math.round(($('pa').value||0)*100);
+    if(from===to)return 'Pick two different people.';
+    if(!(amount>0))return 'Enter an amount.';
+    t.payments.push({id:uid(),from,to,amount,at:Date.now()});commit('Payment saved.');
+  });
+}
+function summaryText(){
+  const t=T(),owed=debts();
+  return [`${t.name}: total ${money(sum(t.expenses.map(e=>e.amount)))}`,'',
+    ...t.people.map(p=>`${p}: paid ${money(paidBy(p))}, share ${money(shareOf(p))}`),'',
+    owed.length?'To settle:':'Everyone is settled up.',...owed.map(x=>`${x.from} pays ${x.to} ${money(x.amount)}`)].join('\n');
+}
+async function copyOrShare(text,title,filename){
+  if(native){try{
+    if(filename&&window.Android.saveFile&&window.Android.saveFile(filename,text))toast('Saved to Downloads as '+filename+'.');
+    window.Android.share(text,title,filename||'');return}catch(e){}}
+  if(filename){ /* works when hosted normally; blocked inside some frames */
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=filename;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  }
+  let copied=false;try{await navigator.clipboard.writeText(text);copied=true}catch(e){}
+  ask(title,`<p class="mute">${copied?'Copied. Paste it into WhatsApp, notes or email to keep it.':'Copy this text and keep it somewhere safe.'}${filename?' If a file was downloaded, that works too.':''}</p><textarea readonly id="outTxt">${esc(text)}</textarea>`,'Done',()=>null);
+  setTimeout(()=>$('outTxt').select(),60);
+}
+function backup(all){
+  const data=all?{app:'trip-splitter',version:2,trips:store.trips}:{app:'trip-splitter',version:2,trip:T()};
+  const name=(all?'all-trips':T().name.replace(/[^\w-]+/g,'-').toLowerCase())+'-'+today()+'.json';
+  copyOrShare(JSON.stringify(data),all?'Backup of all trips':'Backup of '+T().name,name);
+}
+function importText(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){return 'That isn\u2019t backup text. Paste the whole thing, starting with {.'}
+  let trips=[];
+  if(o&&Array.isArray(o.trips))trips=o.trips;
+  else if(o&&o.trip)trips=[o.trip];
+  else if(o&&Array.isArray(o.people))trips=[Object.assign(blankTrip('Imported trip'),o,{id:undefined})];
+  else return 'No trip found in that backup.';
+  trips=trips.map(x=>{const n=normTrip(JSON.parse(JSON.stringify(x)));if(store.trips.some(s=>s.id===n.id))n.id=uid();if(store.trips.some(s=>s.name===n.name))n.name+=' (imported)';return n});
+  store.trips.push(...trips);store.cur=trips[trips.length-1].id;tab='expenses';location.hash='expenses';
+  commit(trips.length>1?trips.length+' trips imported.':'Imported “'+trips[0].name+'”.');
+  return '';
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,[data-theme-set],summary');
+  if(!el||el.closest('dialog'))return;
+  const t=T(),ds=el.dataset;
+  if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
+  if(ds.edit)openExpense(ds.edit);
+  else if(ds.go){location.hash=ds.go}
+  else if(ds.pay){const[from,to,amt]=ds.pay.split('|');const div=document.createElement('div');div.innerHTML=from;const f=div.textContent;div.innerHTML=to;const tt=div.textContent;t.payments.push({id:uid(),from:f,to:tt,amount:+amt,at:Date.now()});commit(`${f} paid ${tt} ${money(+amt)}.`,null);undoState=null}
+  else if(ds.delpay){const s=snapshot();t.payments=t.payments.filter(p=>p.id!==ds.delpay);commit('Payment deleted.',s)}
+  else if(ds.mode!==undefined){ui.simple=ds.mode==='1';saveUi();render()}
+  else if(ds.ren!==undefined){const old=t.people[ds.ren];ask('Rename '+old,`<label for="rn">New name</label><input id="rn" value="${esc(old)}">`,'Rename',()=>{
+    const n=$('rn').value.trim();if(!n)return 'Enter a name.';if(n!==old&&t.people.some(p=>p.toLowerCase()===n.toLowerCase()))return 'That name is already used.';
+    const r=p=>p===old?n:p;t.people=t.people.map(r);
+    t.expenses.forEach(e=>{e.payer=r(e.payer);e.for=e.for.map(r);if(e.paid)e.paid=e.paid.map(r);if(e.shares&&old in e.shares){e.shares[n]=e.shares[old];if(n!==old)delete e.shares[old]}});
+    t.payments.forEach(p=>{p.from=r(p.from);p.to=r(p.to)});if(ui.me===old){ui.me=n;saveUi()}commit('Renamed.')})}
+  else if(ds.delp!==undefined){const s=snapshot();const p=t.people.splice(+ds.delp,1)[0];commit(p+' removed.',s)}
+  else if(el.id==='partBtn')partPayment();
+  else if(el.id==='imgBtn')shareImage();
+  else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
+  else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
+  else if(el.id==='newTrip')newTrip();
+  else if(el.id==='delTrip')ask('Delete '+t.name+'?',`<p>This removes the trip and all its expenses from this device. Back it up first if you might need it.</p>`,'Delete trip',()=>{
+    const s=snapshot();store.trips=store.trips.filter(x=>x.id!==t.id);if(!store.trips.length)store.trips.push(blankTrip('My trip'));store.cur=store.trips[0].id;commit('Trip deleted.',s)});
+  else if(el.id==='exportBtn')backup(false);
+  else if(el.id==='exportAll')backup(true);
+  else if(el.id==='importBtn'){
+    const fi=$('file').files[0],txt=$('paste').value.trim();
+    if(fi){fi.text().then(x=>{$('impErr').textContent=importText(x)})}
+    else if(txt)$('impErr').textContent=importText(txt);
+    else $('impErr').textContent='Choose a file or paste backup text first.';
+  }
+});
+document.addEventListener('keydown',ev=>{
+  const el=ev.target;
+  if(ev.key==='Enter'&&el.dataset&&el.dataset.edit){openExpense(el.dataset.edit)}
+  if(ev.key==='n'&&!ev.ctrlKey&&!ev.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(el.tagName)&&!$('dlg').open&&T().people.length>1){ev.preventDefault();openExpense()}
+});
+document.addEventListener('change',ev=>{
+  const el=ev.target,t=T();
+  if(el.dataset.paid){const e=t.expenses.find(x=>x.id===el.dataset.paid),p=el.dataset.p&&(()=>{const d=document.createElement('div');d.innerHTML=el.dataset.p;return d.textContent})();
+    ui.open=e.id;e.paid=(e.paid||[]).filter(x=>x!==p);if(el.checked)e.paid.push(p);commit(el.checked?p+' paid back.':'Updated.')}
+  if(el.id==='me'){ui.me=el.value;saveUi();render()}
+  if(el.id==='tname'){t.name=el.value.trim()||'My trip';commit('Saved.')}
+  if(el.id==='tcur'){t.cur=el.value.trim()||'₹';commit('Saved.')}
+  if(el.id==='tripPick'){if(el.value==='+'){render();newTrip()}else{store.cur=el.value;persist();render()}}
+});
+document.addEventListener('input',ev=>{if(ev.target.id==='q'){ui.q=ev.target.value;const pos=ev.target.selectionStart;render();const q=$('q');q.focus();q.setSelectionRange(pos,pos)}});
+document.addEventListener('submit',ev=>{
+  if(ev.target.id==='addPerson'){ev.preventDefault();const t=T(),n=$('pname').value.trim();
+    if(!n)return;if(t.people.some(p=>p.toLowerCase()===n.toLowerCase()))return toast(n+' is already on this trip.');
+    t.people.push(n);commit(n+' added.');setTimeout(()=>$('pname')&&$('pname').focus(),0)}
+});
+function newTrip(){ask('New trip',`<label for="nt">Trip name</label><input id="nt" placeholder="Goa, December"><label class="chk"><input type="checkbox" id="ntp" checked>Same people as ${esc(T().name)}</label>`,'Create trip',()=>{
+  const n=$('nt').value.trim();if(!n)return 'Give the trip a name.';const t=blankTrip(n);if($('ntp').checked)t.people=[...T().people];t.cur=T().cur;
+  store.trips.push(t);store.cur=t.id;tab=t.people.length>1?'expenses':'people';location.hash=tab;commit('Trip created.')})}
+$('fab').onclick=()=>openExpense();
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h in TABS){tab=h;render();scrollTo(0,0)}});
+window.tripBack=()=>{if($('dlg').open){$('dlg').close();return true}if(tab!=='expenses'){location.hash='expenses';return true}return false};
+function applyTheme(){const r=document.documentElement;if(ui.theme==='light'||ui.theme==='dark')r.dataset.theme=ui.theme;else if(r.dataset.mine)delete r.dataset.theme;r.dataset.mine=ui.theme&&ui.theme!=='auto'?'1':''}
+applyTheme();
+function drawSummary(){
+  const t=T(),owed=debts(),W=1080,P=64,dark=false;
+  const rowsH=t.people.length*64+Math.max(1,owed.length)*72;
+  const H=470+Math.max(1,owed.length)*72+100+t.people.length*64+130;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F=(w,s)=>`${w} ${s}px "Space Grotesk", Inter, system-ui, sans-serif`;
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#b8f5d0';x.beginPath();x.roundRect?x.roundRect(0,0,W,360,[0,0,48,48]):x.rect(0,0,W,360);x.fill();
+  x.fillStyle='#0a0a0a';x.font=F(700,44);x.fillText(t.name,P,100);
+  x.font=F(700,112);x.fillText(money(sum(t.expenses.map(e=>e.amount))),P,230);
+  const days=new Set(t.expenses.map(e=>e.day)).size;
+  x.font=F(500,30);x.fillStyle='#2b4a3a';x.fillText(`${t.people.length} people · ${t.expenses.length} expense${t.expenses.length===1?'':'s'} · ${days} day${days===1?'':'s'}`,P,300);
+  let y=440;x.fillStyle='#0a0a0a';x.font=F(700,40);x.fillText(owed.length?'Who pays whom':'Everyone is settled up',P,y);y+=30;
+  owed.forEach(d=>{y+=72;x.fillStyle='#f3f3f3';x.beginPath();x.roundRect?x.roundRect(P-16,y-50,W-2*P+32,64,16):x.rect(P-16,y-50,W-2*P+32,64);x.fill();
+    x.fillStyle='#0a0a0a';x.font=F(500,32);x.fillText(`${d.from}  →  ${d.to}`,P+8,y-6);x.font=F(700,34);x.textAlign='right';x.fillText(money(d.amount),W-P-8,y-6);x.textAlign='left'});
+  if(!owed.length)y+=40;
+  y+=90;x.font=F(700,40);x.fillText('Each person',P,y);y+=10;const n=net(t);
+  t.people.forEach((p,i)=>{y+=64;x.fillStyle=COLS[i%COLS.length];x.beginPath();x.arc(P+20,y-12,20,0,7);x.fill();x.fillStyle='#0a0a0a';x.font=F(700,20);x.textAlign='center';x.fillText(p.trim()[0].toUpperCase(),P+20,y-5);x.textAlign='left';
+    x.font=F(500,30);x.fillText(p,P+56,y);x.font=F(500,26);x.fillStyle='#5c5c5c';x.fillText(`paid ${money(paidBy(p))} · share ${money(shareOf(p))}`,P+330,y);
+    const v=n[p]||0;x.textAlign='right';x.font=F(700,30);x.fillStyle=v>0?'#1d7a4a':v<0?'#b3261e':'#5c5c5c';x.fillText(v>0?'+'+money(v):v<0?money(v):'settled',W-P,y);x.textAlign='left'});
+  x.fillStyle='#8a8a8a';x.font=F(500,24);x.fillText('Made with Trip splitter · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),P,H-60);
+  return c;
+}
+async function shareImage(){
+  try{await document.fonts.ready}catch(e){}
+  const c=drawSummary(),name=T().name.replace(/[^\w-]+/g,'-').toLowerCase()+'-split.png';
+  if(native&&window.Android.shareImage){try{window.Android.shareImage(c.toDataURL('image/png').split(',')[1],name);return}catch(e){}}
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  const file=new File([blob],name,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:T().name});return}}catch(e){if(e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  ask('Summary image',`<p class="mute">Long-press or right-click the image to save or copy it, then send it to your group.</p><img src="${c.toDataURL('image/png')}" alt="Trip summary" style="width:100%;border-radius:12px;border:1px solid var(--line)">`,'Done',()=>null);
+}
+window.tripTest={drawSummary,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+render();
+}
+</script>
+</body>
+</html>

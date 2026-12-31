@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip splitter</title>
+<meta name="description" content="Split trip expenses with friends. Log what each person paid day by day, scan bills, and see exactly who pays whom. Works offline on Android and in any browser.">
+<meta property="og:title" content="Trip splitter">
+<meta property="og:description" content="Log trip expenses day by day, scan bills, and see who pays whom. Web and Android.">
+<meta property="og:url" content="https://kailashamarnath.me/products/TripSplitter/">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5c5c5c,#a3a3a3);--card:light-dark(#f4f4f4,#111);--field:light-dark(#b8f5d0,#0c1f15);--fi:light-dark(#0a0a0a,#b8f5d0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0}
+a{color:inherit}
+.wrap{max-width:1140px;margin:auto;padding:0 20px}
+header{background:var(--field);color:var(--fi)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding:56px 20px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;padding-top:20px}
+.top a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(2.4rem,6vw,3.6rem);line-height:1.05}
+.lead{font-size:1.15rem;max-width:34em;margin:16px 0 28px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:12px 22px;border-radius:12px;background:#0a0a0a;color:#fff;text-decoration:none;font-weight:600}
+.btn.alt{background:transparent;color:inherit;border:2px solid currentColor}
+small{display:block;margin-top:12px;opacity:.75}
+.phone{justify-self:center;width:min(300px,80vw);aspect-ratio:9/18.5;border-radius:36px;background:#0a0a0a;padding:10px;box-shadow:0 30px 60px #0003}
+.phone iframe{width:100%;height:100%;border:0;border-radius:28px;background:#fff}
+section{padding:56px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:24px}
+.f{background:var(--card);border-radius:18px;padding:20px}
+.f h3{font-size:1.1rem;margin-bottom:6px}.f p{margin:0;color:var(--mute)}
+ol{padding-left:1.2em}ol li{margin:8px 0}
+footer{padding:32px 0 48px;color:var(--mute)}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding-top:32px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top"><a href="/">← Kailash Amarnath</a><a href="app/">Open the app</a></div>
+  <div class="wrap hero">
+    <div>
+      <h1>Split the trip, not the friendship.</h1>
+      <p class="lead">Log what everyone paid as the trip goes on, scan bills instead of typing them, and see exactly who pays whom at the end. Everything stays on your phone.</p>
+      <div class="btns"><a class="btn" href="trip-splitter.apk" download>Download for Android</a><a class="btn alt" href="app/">Use it in the browser</a></div>
+      <small>Android app, about 6 MB, works offline · Version 1.0</small>
+    </div>
+    <div class="phone"><iframe src="app/" title="Trip splitter app preview" loading="lazy"></iframe></div>
+  </div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>Everything a group trip needs</h2>
+    <div class="grid">
+      <div class="f"><h3>Day by day</h3><p>Add each expense with who paid and who shared it. Expenses are grouped by day.</p></div>
+      <div class="f"><h3>Scan a bill</h3><p>Take a photo of the bill. It reads the total, date and items on your phone, then you tick who had what.</p></div>
+      <div class="f"><h3>Who pays whom</h3><p>See what each person owes or gets back, person to person or in the fewest payments.</p></div>
+      <div class="f"><h3>Mark as paid</h3><p>Tick off shares already paid back, record full or part payments, and watch the balance clear.</p></div>
+      <div class="f"><h3>Share the split</h3><p>Send a clean summary image or text to your group chat, or save it.</p></div>
+      <div class="f"><h3>Private by design</h3><p>No account, no server. Several trips, backups to a file, light and dark mode.</p></div>
+    </div>
+  </section>
+  <section>
+    <h2>Install on Android</h2>
+    <ol><li>Tap <b>Download for Android</b> on your phone.</li><li>Open the downloaded file. If Android asks, allow installs from your browser.</li><li>Open Trip splitter and add the people on your trip.</li></ol>
+    <p style="color:var(--mute)">It isn't on the Play Store yet, so Android shows an "unknown app" warning.</p>
+  </section>
+</main>
+<footer class="wrap">Made by <a href="/">Kailash Amarnath</a></footer>
+</body>
+</html>
