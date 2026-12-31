@@ -557,6 +557,8 @@ settings(){
   <h2>Help</h2>
   <div class="actions" style="margin-top:0"><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/guide.html" target="_blank" rel="noopener">How to use</a><a class="ghostbtn" href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">What's new</a></div>
   <p class="mute">PitchIn version ${APP_VERSION}${ui.update?` · <b>${esc(ui.update.version)} available</b>`:''}</p>
+  <h2>Support PitchIn</h2>
+  <div class="hero-card" style="margin-top:0"><div style="flex:1"><b>Enjoying PitchIn?</b><small style="display:block">It's free, with no ads. A small tip keeps it going. UPI: kailash.dak2007@oksbi</small></div><a class="upi" href="upi://pay?pa=kailash.dak2007@oksbi&pn=PitchIn&cu=INR&tn=Chai%20for%20PitchIn">Buy me a chai</a></div>
   <h2>Appearance</h2>
   <label>Theme colour</label><div class="chips" style="margin-bottom:12px">${ACCENTS.map((x,i)=>`<button type="button" class="sw big ${(store.me.accent||0)===i?'on':''}" data-accset="${i}" style="background:linear-gradient(135deg,${x[1]},${x[3]})" title="${x[0]}" aria-label="${x[0]}"></button>`).join('')}</div>
   <div class="seg" role="group" aria-label="Theme">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button type="button" data-theme-set="${k}" class="${(ui.theme||'auto')===k?'on':''}">${v}</button>`).join('')}</div>
@@ -943,10 +945,11 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.3';
+const APP_VERSION='2.0.4';
+const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
-    if(v.version&&v.version!==APP_VERSION&&parseFloat(v.version)>parseFloat(APP_VERSION)){ui.update=v;render()}}catch(e){}
+    if(v.version&&vcmp(v.version,APP_VERSION)>0){ui.update=v;render()}}catch(e){}
 }
 const APP_URL='https://kailashamarnath.me/products/PitchIn/app/';
 function tripPayload(t){return {t:{ids:t.ids,id:t.id,name:t.name,cur:t.cur,people:t.people,expenses:t.expenses,payments:t.payments,roles:t.roles,host:t.host,del:t.del,budget:t.budget||0,u:t.u||Date.now()},upi:Object.fromEntries(t.people.filter(upiOf).map(p=>[p,upiOf(p)])),avs:Object.assign({},store.avs||{},store.me.name&&store.me.char?{[store.me.name]:store.me.char}:{}),from:store.me.name||'',room:t.room}}
