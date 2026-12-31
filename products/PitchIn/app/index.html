@@ -1028,7 +1028,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.2.2';
+const APP_VERSION='2.2.3';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1037,7 +1037,7 @@ async function checkUpdate(){
 }
 window.onHotReady=v=>{ui.hot=v;render()};
 setTimeout(()=>{try{window.Android&&Android.bootOk&&Android.bootOk()}catch(e){}},2000);
-const WHATSNEW=[['2.1','Invite tickets with your avatar waving from the tear line','Long trip descriptions wrap neatly on tickets','Tidier Trip page, Settings and People screens','The Android app now updates itself, no more downloads','Short room codes and safer payments with confirmations']];
+const WHATSNEW=[['2.1','Invite tickets with your avatar waving from the tear line','Long trip descriptions wrap neatly on tickets','Tidier Trip page, Settings and People screens','The Android app now updates itself, no more downloads','Wrapped\u2019s Wildest day now skips tickets and hotel stays','Short room codes and safer payments with confirmations']];
 function showWhatsNew(){ask('What\u2019s new in '+APP_VERSION,`<ul class="wn">${WHATSNEW[0].slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="margin-bottom:0"><a href="https://kailashamarnath.me/products/PitchIn/versions.html" target="_blank" rel="noopener">See all versions</a></p>`,'Nice',()=>0)}
 setTimeout(()=>{const sv=store.seenVer;if(sv!==APP_VERSION){store.seenVer=APP_VERSION;persist();if(sv&&vcmp(APP_VERSION,sv)>0)showWhatsNew()}},1500);
 const APP_URL='https://kailashamarnath.me/products/PitchIn/app/';
@@ -1362,10 +1362,10 @@ document.addEventListener('click',async ev=>{const x=ev.target.closest('[data-in
 
 function wrapStats(t=T()){
   const ex=t.expenses,tot=sum(ex.map(e=>e.amount)),by={},day={},cnt={};
-  ex.forEach(e=>{const k=catOf(e);by[k]=(by[k]||0)+e.amount;day[e.day]=(day[e.day]||0)+e.amount;cnt[e.payer]=(cnt[e.payer]||0)+1});
+  ex.forEach(e=>{const k=catOf(e);by[k]=(by[k]||0)+e.amount;if(k!=='travel'&&k!=='stay')day[e.day]=(day[e.day]||0)+e.amount;cnt[e.payer]=(cnt[e.payer]||0)+1});
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0]||['other',0];
   const payer=t.people.map(p=>[p,paidBy(p,t)]).sort((a,b)=>b[1]-a[1])[0]||['',0];
-  const big=ex.slice().sort((a,b)=>b.amount-a.amount)[0];
+  const fun=ex.filter(e=>!['travel','stay'].includes(catOf(e))),big=(fun.length?fun:ex).slice().sort((a,b)=>b.amount-a.amount)[0];
   const pd=Object.entries(day).sort((a,b)=>b[1]-a[1])[0];
   const often=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
   const days=Object.keys(day).length,food=by.food||0;
@@ -1409,7 +1409,7 @@ function drawWrapped(o,photos,slide=0){
     if(s.payer[1])aw.push(['🏦','The Bank',nm[s.payer[0]],o.amounts?money(s.payer[1],t)+' paid upfront':pct(s.payer[1])+' of all bills paid upfront']);
     {const cn={};t.expenses.forEach(e=>{if(e.payer!==s.payer[0])cn[e.payer]=(cn[e.payer]||0)+1});const of=Object.entries(cn).sort((a,b)=>b[1]-a[1])[0];if(of&&of[1]>1)aw.push(['⚡','Fastest wallet',nm[of[0]]||of[0],`reached for it ${of[1]} times`]);else if(of)aw.push(['🤝','Team player',nm[of[0]]||of[0],'chipped in for the group']);}
     if(s.big)aw.push(['💸','Most expensive moment',s.big.what||'Something',M(s.big.amount)+(o.amounts?'':' of the trip')]);
-    if(s.pd&&s.days>1)aw.push(['🔥','Wildest day',new Date(s.pd[0]).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}),M(s.pd[1])+(o.amounts?' in one day':' of the spend')]);
+    if(s.pd&&s.days>1)aw.push(['🔥','Wildest day',new Date(s.pd[0]).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}),M(s.pd[1])+(o.amounts?' out and about':' of the spend')+' \u00b7 not counting tickets & stays']);
     let y=520;aw.forEach(([em,ti,who,sub],i)=>{const h=i===0?360:210,big=i===0;x.fillStyle=big?A:'rgba(255,255,255,.12)';rr(72,y,W-144,h,40);x.fill();
       const ink=big?'#0a0a0a':'#fff';x.fillStyle='#000';x.font=F(400,big?96:64);x.fillText(em,108,y+(big?130:110));x.fillStyle=ink;x.globalAlpha=.75;x.font=F(700,28);x.fillText(ti.toUpperCase(),big?108:210,big?y+200:y+70);x.globalAlpha=1;
       x.fillStyle=ink;fit(who,W-(big?216:318),700,big?76:52);x.fillText(who,big?108:210,big?y+270:y+130);x.font=F(500,30);x.globalAlpha=.8;x.fillText(sub,big?108:210,big?y+310:y+178);x.globalAlpha=1;y+=h+24});
