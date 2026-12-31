@@ -156,6 +156,9 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 :root[data-theme=dark] .budget .bar i{background:var(--mint)}
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
+.sum2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.sum2>div{background:var(--card);border-radius:20px;padding:16px}.sum2 b{display:block;font:700 1.7rem 'Space Grotesk',Inter,sans-serif}
+.pr{background:var(--card);border-radius:18px;padding:12px 14px;margin:8px 0}.pr summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;cursor:pointer}.pr summary::-webkit-details-marker{display:none}.prl{display:flex;gap:10px;align-items:center}.pr .amt{font:700 1.25rem 'Space Grotesk',Inter,sans-serif}
+.how{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.hl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}.hl small{display:block;color:var(--mute)}.hl.tot{border:0;font-weight:700;padding-top:10px}
 .myl{margin-top:6px;font:600 14px Inter,sans-serif;color:var(--mute)}.myl.pos{color:light-dark(#137a43,#6fe3a1)}.myl.neg{color:light-dark(#b3261e,#ff8a80)}
 .badge{display:inline-flex;align-items:center;justify-content:center;line-height:1;font:600 11px Inter,sans-serif;padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.08);vertical-align:middle;margin-right:8px}
 .badge:empty{display:none}
@@ -371,7 +374,7 @@ const shareOf=(p,t=T())=>sum(t.expenses.map(e=>share(e,p)));
 
 /* ---------- ui state ---------- */
 const GTABS={home:'Home',trips:'Trips',teams:'Teams',settings:'Settings'};
-const TTABS={expenses:'Expenses',balances:'Balances',settle:'Settle up',people:'People',trip:'Trip'};
+const TTABS={expenses:'Expenses',settle:'Settle up',people:'People',trip:'Trip'};
 const TABS={...GTABS,...TTABS};
 let ui=Object.assign({simple:false,q:'',me:''},(()=>{try{return JSON.parse(localStorage.getItem('tripsplit.ui'))||{}}catch(e){return{}}})());
 let tab=(location.hash.slice(1) in TABS)?location.hash.slice(1):'home';
@@ -433,6 +436,13 @@ function whoLine(e){
   const all=n===t.people.length&&t.people.length>2?'everyone':e.for.map(esc).join(', ');
   return `${esc(e.payer)} paid · ${e.shares?'exact split':'split'} ${n===1?'for':'between'} ${all}`;
 }
+function pairLines(t,me,o){const L=[];
+  const desc=(e,p)=>e.shares?`exact split`:`${money(e.amount,t)} ÷ ${e.for.length}`;
+  t.expenses.forEach(e=>{
+    if(e.payer===o){const v=due(e,me);if(v)L.push({t:`<b>${esc(e.what)}</b><small>${esc(o)} paid · ${desc(e)} · your share</small>`,v})}
+    if(e.payer===me){const v=due(e,o);if(v)L.push({t:`<b>${esc(e.what)}</b><small>You paid · ${desc(e)} · ${esc(o)}'s share</small>`,v:-v})}});
+  t.payments.filter(p=>!p.claim).forEach(p=>{if(p.from===me&&p.to===o)L.push({t:`<b>You paid ${esc(o)}</b><small>payment</small>`,v:-p.amount});if(p.from===o&&p.to===me)L.push({t:`<b>${esc(o)} paid you</b><small>payment</small>`,v:p.amount})});
+  const tot=sum(L.map(l=>l.v));if(tot<0)L.forEach(l=>l.v=-l.v);return L}
 function myLine(e){const t=T(),me=t.mine;if(!me||!t.people.includes(me))return '';const sh=share(e,me);
   if(e.payer===me){const back=e.amount-sh;return back>0?`<div class="myl pos">You get back ${money(back)}</div>`:`<div class="myl">Just for you</div>`}
   if(!sh)return `<div class="myl">You're not in this one</div>`;
@@ -531,13 +541,35 @@ balances(){
   return `${trust}<div style="max-width:420px">${pick}</div>${modeSeg()}<div class="grid" style="margin-top:12px">${(me?[me]:t.people).map(card).join('')}</div>`;
 },
 settle(){
-  const t=T(),owed=debts();
-  const list=owed.length?owed.map(x=>`<div class="pay"><div class="arrow">${av(x.from)}<b>${esc(x.from)}</b>${ARROW}${av(x.to)}<b>${esc(x.to)}</b></div><span class="amt" style="font:700 1.2rem 'Space Grotesk',Inter,sans-serif">${money(x.amount)}</span><div class="btns" style="display:flex;gap:8px;flex-wrap:wrap">${upiOf(x.to)&&T().cur==='₹'?`<a class="upi" href="upi://pay?pa=${encodeURIComponent(upiOf(x.to))}&pn=${encodeURIComponent(x.to)}&am=${(x.amount/100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(T().name)}">Pay by UPI</a>`:''}<button type="button" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Mark paid</button></div></div>`).join(''):`<div class="empty">${t.expenses.length?'Everyone is settled up.':'Nothing to settle yet.'}</div>`;
+  const t=T();
+  if(t.people.length<2)return `<div class="empty">Add people first.</div>`;
+  const me=t.people.includes(t.mine)?t.mine:(t.people.includes(ui.me)?ui.me:'');
   const pays=t.payments.slice().reverse().map(p=>row(`${esc(p.from)} paid ${esc(p.to)}<small style="display:block">${p.claim?'<b class="neg">Waiting for confirmation</b> · ':''}${p.at?new Date(p.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}</small>${p.claim&&canEdit()?`<button type="button" class="ghost" data-confirm="${p.id}" style="margin-top:6px;min-height:36px;padding:6px 12px">Confirm</button>`:''}`,`<span style="display:flex;gap:4px;align-items:center"><span class="amt">${money(p.amount)}</span><button type="button" class="link" data-delpay="${p.id}" aria-label="Delete payment">Delete</button></span>`)).join('');
-  return `<div class="two"><section>${modeSeg()}<h2>Who pays whom</h2>${list}
+  const all=pairDebts(t),upi=(x)=>upiOf(x.to)&&t.cur==='₹'?`<a class="upi" href="upi://pay?pa=${encodeURIComponent(upiOf(x.to))}&pn=${encodeURIComponent(x.to)}&am=${(x.amount/100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(t.name)}">Pay by UPI</a>`:'';
+  const pick=`<div class="card"><b>Which one are you?</b><small style="display:block;margin-bottom:8px">Pick your name to see what you pay and get.</small><select id="me"><option value="">Choose…</option>${t.people.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>`;
+  const prow=(x,out)=>{const o=out?x.to:x.from,L=pairLines(t,me,o);
+    return `<details class="pr"><summary><span class="prl">${av(o)}<span><b>${esc(o)}</b><small style="display:block">${out?'you pay':'pays you'} · tap to see how</small></span></span><span class="amt ${out?'neg':'pos'}">${money(x.amount)}</span></summary>
+    <div class="how"><small class="mute" style="display:block;margin-bottom:6px">How ${money(x.amount)} adds up</small>${L.map(l=>`<div class="hl"><span>${l.t}</span><b class="${l.v>0?(out?'neg':'pos'):(out?'pos':'neg')}">${l.v>0?'+':'−'}${money(Math.abs(l.v))}</b></div>`).join('')}
+    <div class="hl tot"><span>${out?`You pay ${esc(o)}`:`${esc(o)} pays you`}</span><b>${money(x.amount)}</b></div>
+    <small class="mute" style="display:block;margin-top:6px">+ adds to what ${out?'you owe':'they owe you'}, − takes it off.</small></div>
+    <div class="btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${out?upi(x):''}<button type="button" ${out?'':'class="ghost"'} data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">${out?'Mark paid':'Mark received'}</button></div></details>`};
+  let top='';
+  if(!me)top=pick;
+  else{const pay=all.filter(x=>x.from===me),get=all.filter(x=>x.to===me),P=sum(pay.map(x=>x.amount)),G=sum(get.map(x=>x.amount));
+    top=`<div class="sum2"><div><small>You pay</small><b class="neg">${money(P)}</b></div><div><small>You get back</small><b class="pos">${money(G)}</b></div></div>
+    ${pay.length?`<h2>You pay</h2>${pay.map(x=>prow(x,true)).join('')}`:''}${get.length?`<h2>You get back</h2>${get.map(x=>prow(x,false)).join('')}`:''}
+    ${!pay.length&&!get.length?`<div class="empty">${t.expenses.length?'You\u2019re all settled up. 🎉':'Nothing to settle yet.'}</div>`:''}
+    ${t.people.includes(t.mine)?'':'<small class="mute" style="display:block;margin-top:8px">Not you? <button type="button" class="link" id="notMe">Change</button></small>'}`}
+  const others=all.filter(x=>x.from!==me&&x.to!==me),simple=simpleDebts(t);
+  return `<div class="two"><section>${top}
+  ${others.length?`<details class="card" style="margin-top:16px"><summary><b>Everyone else</b> · ${others.length} payment${others.length===1?'':'s'} ▾</summary>${others.map(x=>row(`${esc(x.from)} → ${esc(x.to)}`,`<span style="display:flex;gap:6px;align-items:center"><span class="amt">${money(x.amount)}</span><button type="button" class="link" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Paid</button></span>`)).join('')}</details>`:''}
+  ${simple.length&&simple.length<all.length?`<details class="card" style="margin-top:12px"><summary><b>Fewer payments</b> · ${simple.length} instead of ${all.length} ▾</summary><small style="display:block;margin:6px 0">Same totals for everyone, just fewer transfers. Some people pay someone they didn't share a bill with, so the money ends up in the right place.</small>${simple.map(x=>row(`${esc(x.from)} → ${esc(x.to)}`,`<span class="amt">${money(x.amount)}</span>`)).join('')}</details>`:''}
+  ${pays?`<details class="card" style="margin-top:12px"><summary><b>Payments made</b> · ${t.payments.length} ▾</summary>${pays}</details>`:''}
+  <details class="card" style="margin-top:12px"><summary><b>Everyone's balance and full maths</b> ▾</summary>${V.balances()}</details>
   <div class="actions"><button type="button" class="ghost" id="partBtn">Record a part payment</button><button type="button" id="shareQr">Share trip (QR)</button><button type="button" class="ghost" id="imgBtn">Share as image</button><button type="button" class="ghost" id="wrapBtn">Trip Wrapped ✨</button>${PRO.contact?`<button type="button" class="ghost" id="remBtn">Send reminders${isPro()?'':proTag}</button><button type="button" class="ghost" id="csvBtn">Export to Excel${isPro()?'':proTag}</button>`:''}<button type="button" class="ghost" id="shareBtn">${native?'Share summary':'Copy summary'}</button></div>
-  ${pays?`<h2>Payments made</h2>${pays}`:''}</section><aside>${sidePanel()}</aside></div>`;
+  </section><aside>${sidePanel()}</aside></div>`;
 },
+
 people(){
   const t=T();
   return `<div style="max-width:560px"><h2>People on ${esc(t.name)}</h2>${store.teams.length?`<div class="toolbar" style="margin-top:0;margin-bottom:8px"><select id="loadTeam" aria-label="Add a saved team"><option value="">Add everyone from a saved team…</option>${store.teams.map(x=>`<option value="${x.id}">${esc(x.name)} (${x.people.length})</option>`).join('')}</select></div>`:''}${store.me.name&&!t.people.some(p=>p.toLowerCase()===store.me.name.toLowerCase())&&canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="addMe">+ Add me (${esc(store.me.name)})</button></div>`:''}${canEdit()?`<div class="actions" style="margin:0 0 8px"><button type="button" class="ghost" id="scanUser">Scan a friend's QR or code</button></div>`:''}<form id="addPerson" class="toolbar" style="margin-top:0"><input id="pname" placeholder="Name" autocomplete="off" aria-label="Name"><button>Add</button></form>
@@ -812,7 +844,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-deltrip],[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
+  const el=ev.target.closest('#notMe,[data-deltrip],[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -855,6 +887,7 @@ document.addEventListener('click',ev=>{
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
   else if(el.id==='newTrip')newTrip();
+  else if(el.id==='notMe'){ui.me='';saveUi();render()}
   else if(el.dataset.deltrip){const x=store.trips.find(y=>y.id===el.dataset.deltrip);if(!x)return;const host=myRole(x)==='host';
     ask((host?'Delete ':'Remove ')+x.name+'?',`<p>${host?'This deletes the trip and all its expenses from this phone.':'This removes the trip from this phone only. Everyone else keeps it.'} You can undo right after.</p>`,host?'Delete trip':'Remove',()=>{const s=snapshot();store.trips=store.trips.filter(y=>y.id!==x.id);if(!store.trips.length)store.trips.push(blankTrip('My trip'));if(store.cur===x.id)store.cur=store.trips[0].id;commit(host?'Trip deleted.':'Trip removed.',s)})}
   else if(el.id==='delTrip')ask('Delete '+t.name+'?',`<p>This removes the trip and all its expenses from this device. Back it up first if you might need it.</p>`,'Delete trip',()=>{
@@ -961,7 +994,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.7';
+const APP_VERSION='2.0.8';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1307,7 +1340,7 @@ function openWrapped(){
   $('wPh').onchange=e=>{photos.length=0;const fs=[...e.target.files].slice(0,4);let left=fs.length;fs.forEach(f=>{const im=new Image();im.onload=()=>{photos.push(im);if(--left===0)draw()};im.onerror=()=>{if(--left===0)draw()};im.src=URL.createObjectURL(f)})};
   draw();
 }
-window.tripTest={proCheck,commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
+window.tripTest={pairLines,proCheck,commit,open_,addUserCode,userCode,charSvg,routeKm,useCode,ledger,checks,drawSummary,drawWrapped,wrapStats,parseBill,store:()=>store,pairDebts,simpleDebts,net,share,importText,summaryText};
 render();
 setTimeout(checkUpdate,1500);
 }
