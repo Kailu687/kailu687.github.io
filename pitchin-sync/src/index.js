@@ -21,8 +21,12 @@ export default {
     const inv = path.match(/^\/i\/([a-f0-9]{24})$/);
     const m = path.match(/^\/r\/([A-Za-z0-9_-]{16,64})(\/ws)?$/);
     if (!m && !inv) return new Response('PitchIn sync', { status: 404, headers: cors(req) });
+    // Limit wrong room-code guesses: 30 misses per IP per 10 minutes.
+    const rl = inv && req.method === 'GET' ? env.ROOMS.get(env.ROOMS.idFromName('rl:' + (req.headers.get('CF-Connecting-IP') || 'x'))) : null;
+    if (rl && (await rl.fetch('https://rl/rl/check')).status === 429) return new Response(JSON.stringify({ data: null, error: 'Too many tries. Wait a few minutes.' }), { status: 429, headers: { ...cors(req), 'Content-Type': 'application/json' } });
     const stub = env.ROOMS.get(env.ROOMS.idFromName(inv ? 'i:' + inv[1] : m[1]));
     const res = await stub.fetch(req);
+    if (rl && res.status === 404) await rl.fetch('https://rl/rl/miss');
     if (res.webSocket) return res;
     const h = new Headers(res.headers);
     for (const [k, v] of Object.entries(cors(req))) h.set(k, v);
@@ -35,6 +39,12 @@ export class Room {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/i/')) return this.invite(req);
+    if (url.pathname.startsWith('/rl/')) {
+      const now = Date.now(), win = 600000;
+      let h = ((await this.state.storage.get('h')) || []).filter(t => now - t < win);
+      if (url.pathname === '/rl/miss') { h.push(now); await this.state.storage.put('h', h); return new Response('ok'); }
+      return new Response(h.length >= 30 ? 'slow' : 'ok', { status: h.length >= 30 ? 429 : 200 });
+    }
     if (url.pathname.endsWith('/ws')) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected websocket', { status: 426 });
       const pair = new WebSocketPair();
