@@ -1028,7 +1028,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.1.12';
+const APP_VERSION='2.1.13';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
@@ -1083,7 +1083,7 @@ function drawTicket(t,code,link,face){
   const days=[...new Set(t.expenses.map(e=>e.day))].sort();
   const cells=[['DATES',days.length?fmtDay(days[0])+(days.length>1?' \u2013 '+fmtDay(days[days.length-1]):''):'Upcoming'],['SQUAD',t.people.length+' people'],['INVITED BY',meOf(t)||store.me.name||'A friend']];
   const CW=[.42,.27,.31].map(k=>k*(TW-120)),CX=[0,CW[0],CW[0]+CW[1]];cells.forEach(([a,b],i)=>{const X=M+60+CX[i],cw=CW[i];x.globalAlpha=.65;x.font=F(700,26);x.fillStyle='#0a0a0a';x.fillText(a,X,CUT-330);x.globalAlpha=1;x.font=F(700,i?40:34);let bb=b;while(x.measureText(bb).width>cw-12&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb+='…';x.fillText(bb,X,CUT-275)});
-  x.font=F(500,30);x.globalAlpha=.75;{let d=t.desc||'Split the bills fairly. Everyone sees the same numbers.';while(x.measureText(d).width>TW-370&&d.length>4)d=d.slice(0,-2);if(d!==(t.desc||'Split the bills fairly. Everyone sees the same numbers.'))d+='…';x.fillText(d,M+60,CUT-60)};x.globalAlpha=1;
+  x.font=F(500,30);x.globalAlpha=.75;{const d=t.desc||'Split the bills fairly. Everyone sees the same numbers.',mw=TW-370,ws=d.split(/\s+/),ls=[];let cur='';for(const w of ws){const tr=cur?cur+' '+w:w;if(x.measureText(tr).width>mw&&cur){ls.push(cur);cur=w}else cur=tr}if(cur)ls.push(cur);if(ls.length>3){ls.length=3;let l=ls[2];while(x.measureText(l+'…').width>mw&&l.length>1)l=l.slice(0,-1);ls[2]=l.replace(/[\s,.;:-]+$/,'')+'…'}ls.forEach((l,i)=>x.fillText(l,M+60,CUT-60-(ls.length-1-i)*40))};x.globalAlpha=1;
   x.fillStyle='#5c5c5c';x.font=F(700,28);x.textAlign='center';x.fillText('ROOM CODE',MX,CUT+100);
   x.fillStyle='#0a0a0a';x.font=F(700,130);x.fillText(fmtRc(code),MX,CUT+235);
   try{const q=qrcode(0,'M');q.addData(link);q.make();const n=q.getModuleCount(),S=300,cs=S/n,X0=MX-S/2,Y0=CUT+275;x.fillStyle='#0a0a0a';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(X0+k*cs,Y0+r*cs,cs+.5,cs+.5)}catch(e){}
