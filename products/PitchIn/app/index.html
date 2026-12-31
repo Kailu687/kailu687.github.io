@@ -39,7 +39,7 @@ small,.mute{color:var(--mute);font-size:14px}
 header{background:var(--field);color:var(--fieldink)}
 header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-top:18px;padding-bottom:20px}
 .tripsel{display:flex;align-items:center;gap:8px}
-.tripsel select{width:auto;max-width:60vw;background:transparent;border:0;padding:4px 28px 4px 0;font:700 1.35rem "Space Grotesk",Inter,sans-serif;color:inherit;min-height:0}
+.tripsel select{width:auto;max-width:calc(100vw - 56px);text-overflow:ellipsis;background:transparent;border:0;padding:4px 28px 4px 0;font:700 1.25rem "Space Grotesk",Inter,sans-serif;color:inherit;min-height:0}
 .big{font-size:clamp(2rem,7vw,3.2rem);line-height:1.05}
 .stats{display:flex;gap:24px;flex-wrap:wrap}
 .stats div small{color:inherit;opacity:.75;display:block}
@@ -863,7 +863,7 @@ document.addEventListener('click',ev=>{
   else if(el.id==='imgBtn')shareImage();
   else if(el.id==='wrapBtn')openWrapped();
   else if(ds.confirm){const p=t.payments.find(x=>x.id===ds.confirm);if(p){p.claim=false;p.u=Date.now();commit('Payment confirmed.')}}
-  else if(ds.trip){store.cur=ds.trip;persist();location.hash='expenses'}
+  else if(ds.trip){store.cur=ds.trip;persist();const x=T();location.hash=x.expenses.length&&x.people.length>1?'settle':'expenses'}
   else if(ds.role!==undefined){const p=t.people[ds.role];const r=t.roles[p]||'member',nx={member:'cohost',cohost:'viewer',viewer:'member'}[r];t.roles[p]=nx;commit(p+' is now a '+ROLE[nx].toLowerCase()+'.')}
   else if(el.id==='profBtn')editProfile();
   else if(el.id==='myQr')myQr();
@@ -994,7 +994,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.8';
+const APP_VERSION='2.0.9';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
