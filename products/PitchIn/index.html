@@ -33,9 +33,9 @@ h1{font-size:clamp(2.6rem,6.4vw,4.4rem)}
 .note{margin-top:14px;font-size:14px;opacity:.75}
 .fan{position:relative;height:560px}
 .fan img{position:absolute;width:250px;border-radius:30px;border:8px solid var(--ink);box-shadow:0 30px 60px rgba(0,0,0,.25);background:#fff}
-.fan img:nth-child(1){left:2%;top:90px;transform:rotate(-8deg)}
-.fan img:nth-child(2){left:30%;top:20px;z-index:2}
-.fan img:nth-child(3){right:0;top:100px;transform:rotate(8deg)}
+.fan img:nth-of-type(1){left:2%;top:90px;transform:rotate(-8deg)}
+.fan img:nth-of-type(2){left:30%;top:20px;z-index:2}
+.fan img:nth-of-type(3){right:0;top:100px;transform:rotate(8deg)}
 .strip{background:var(--ink);color:#fff;padding:18px 0;font:600 15px Inter,sans-serif}
 .strip .wrap{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
 section{padding:80px 0}
@@ -85,7 +85,7 @@ footer{padding:40px 0 56px;color:var(--mute)}
 
 /* stylish 2 */
 header{background:radial-gradient(60% 80% at 10% 0%,#b8f5d0 0%,transparent 60%),radial-gradient(50% 70% at 90% 10%,#c9d8ff 0%,transparent 60%),radial-gradient(60% 70% at 70% 100%,#e6d9ff 0%,transparent 60%),#eefcf3!important}
-header::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.07) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(#000,transparent 85%);pointer-events:none}
+
 .top{position:sticky;top:12px;z-index:10;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.8);border-radius:999px;padding:10px 12px 10px 18px!important;margin-top:16px;box-shadow:0 8px 30px rgba(20,60,40,.08)}
 .top a{padding:6px 12px;border-radius:999px;transition:background .2s}.top a:hover{background:rgba(0,0,0,.06)}
 .gt{background:linear-gradient(100deg,#0a0a0a 10%,#1d7a4a 55%,#5b5bd6 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -99,6 +99,17 @@ header::before{content:"";position:absolute;inset:0;background-image:radial-grad
 .cta{background:radial-gradient(70% 120% at 0% 0%,#1d7a4a 0%,transparent 60%),radial-gradient(60% 120% at 100% 100%,#3b3b9e 0%,transparent 60%),#0a0a0a!important;color:#fff}
 .cta h2,.cta p{color:#fff}.cta .btn{background:#b8f5d0;color:#0a0a0a}.cta .btn.alt{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
 @media (prefers-reduced-motion:no-preference){.phones img,.fan img{transition:transform .4s}}
+
+.fan{position:relative}
+.chip{position:absolute;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #fff;box-shadow:0 12px 30px rgba(20,40,60,.14);font:600 14px Inter,sans-serif;white-space:nowrap}
+.chip.c1{top:14%;left:-4%}.chip.c2{top:46%;right:-2%}.chip.c3{bottom:16%;left:4%}
+@media (prefers-reduced-motion:no-preference){.chip{animation:bob 5s ease-in-out infinite}.chip.c2{animation-delay:-1.6s}.chip.c3{animation-delay:-3.2s}@keyframes bob{50%{transform:translateY(-10px)}}
+header{background-size:140% 140%!important;animation:aur 18s ease-in-out infinite alternate}@keyframes aur{to{background-position:100% 60%}}}
+@media(max-width:860px){.chip{font-size:12px;padding:8px 12px}.chip.c1{left:0}.chip.c2{right:0}}
+section .feat{background:linear-gradient(160deg,#f7fbf9,#f6f5fc);border-radius:36px;padding:40px;margin-top:24px}
+.feat .tag,.feat .pill{box-shadow:0 4px 12px rgba(95,211,154,.3)}
+h2{letter-spacing:-.02em}
+.wrap>.sec-h h2{background:linear-gradient(100deg,#0a0a0a 40%,#1d7a4a);-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 </head>
 <body>
@@ -111,7 +122,7 @@ header::before{content:"";position:absolute;inset:0;background-image:radial-grad
       <div class="btns"><a class="btn" href="PitchIn.apk" download>Download for Android</a><a class="btn alt" href="app/">Open in browser</a></div>
       <div class="note">Free · Android app about 6 MB · or use it in any browser</div>
     </div>
-    <div class="fan"><img src="img/expenses.jpg" alt="Expenses by day"><img src="img/home.jpg" alt="Home screen with your trips and spending"><img src="img/settle.jpg" alt="Settle up screen"></div>
+    <div class="fan"><span class="chip c1">✓ Asha paid you ₹3,610</span><span class="chip c2">🧾 Bill scanned · ₹945</span><span class="chip c3">👥 Split 4 ways</span><img src="img/expenses.jpg" alt="Expenses by day"><img src="img/home.jpg" alt="Home screen with your trips and spending"><img src="img/settle.jpg" alt="Settle up screen"></div>
   </div>
 </header>
 <div class="strip"><div class="wrap"><span>Scan bills</span><span>Split by dish</span><span>Pay by UPI</span><span>Share by QR</span><span>Saved teams</span><span>Works offline</span></div></div>
