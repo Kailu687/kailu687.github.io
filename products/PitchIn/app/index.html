@@ -156,8 +156,9 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 :root[data-theme=dark] .budget .bar i{background:var(--mint)}
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
+@media(min-width:900px){.mob{display:none}}@media(max-width:899px){.deskonly{display:none}}
 .sum2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.sum2>div{background:var(--card);border-radius:20px;padding:16px}.sum2 b{display:block;font:700 1.7rem 'Space Grotesk',Inter,sans-serif}
-.pr{background:var(--card);border-radius:18px;padding:12px 14px;margin:8px 0}.pr summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;cursor:pointer}.pr summary::-webkit-details-marker{display:none}.prl{display:flex;gap:10px;align-items:center}.pr .amt{font:700 1.25rem 'Space Grotesk',Inter,sans-serif}
+.pr{background:var(--card);border-radius:16px;padding:9px 12px;margin:6px 0}.pr summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;cursor:pointer}.pr summary::-webkit-details-marker{display:none}.prl{display:flex;gap:10px;align-items:center}.pr .amt{font:700 1.25rem 'Space Grotesk',Inter,sans-serif}
 .how{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.hl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}.hl small{display:block;color:var(--mute)}.hl.tot{border:0;font-weight:700;padding-top:10px}
 .myl{margin-top:6px;font:600 14px Inter,sans-serif;color:var(--mute)}.myl.pos{color:light-dark(#137a43,#6fe3a1)}.myl.neg{color:light-dark(#b3261e,#ff8a80)}
 .badge{display:inline-flex;align-items:center;justify-content:center;line-height:1;font:600 11px Inter,sans-serif;padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.08);vertical-align:middle;margin-right:8px}
@@ -436,6 +437,25 @@ function whoLine(e){
   const all=n===t.people.length&&t.people.length>2?'everyone':e.for.map(esc).join(', ');
   return `${esc(e.payer)} paid · ${e.shares?'exact split':'split'} ${n===1?'for':'between'} ${all}`;
 }
+function settleTop(t,limit){
+  const me=t.people.includes(t.mine)?t.mine:(t.people.includes(ui.me)?ui.me:'');
+  const all=pairDebts(t),upi=(x)=>upiOf(x.to)&&t.cur==='₹'?`<a class="upi" href="upi://pay?pa=${encodeURIComponent(upiOf(x.to))}&pn=${encodeURIComponent(x.to)}&am=${(x.amount/100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(t.name)}">Pay by UPI</a>`:'';
+  const pick=`<div class="card"><b>Which one are you?</b><small style="display:block;margin-bottom:8px">Pick your name to see what you pay and get.</small><select id="me"><option value="">Choose…</option>${t.people.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>`;
+  const prow=(x,out)=>{const o=out?x.to:x.from,L=pairLines(t,me,o);
+    return `<details class="pr"><summary><span class="prl">${av(o)}<span><b>${esc(o)}</b><small style="display:block">${out?'you pay':'pays you'} · tap to see how</small></span></span><span class="amt ${out?'neg':'pos'}">${money(x.amount)}</span></summary>
+    <div class="how"><small class="mute" style="display:block;margin-bottom:6px">How ${money(x.amount)} adds up</small>${L.map(l=>`<div class="hl"><span>${l.t}</span><b class="${l.v>0?(out?'neg':'pos'):(out?'pos':'neg')}">${l.v>0?'+':'−'}${money(Math.abs(l.v))}</b></div>`).join('')}
+    <div class="hl tot"><span>${out?`You pay ${esc(o)}`:`${esc(o)} pays you`}</span><b>${money(x.amount)}</b></div>
+    <small class="mute" style="display:block;margin-top:6px">+ adds to what ${out?'you owe':'they owe you'}, − takes it off.</small></div>
+    <div class="btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${out?upi(x):''}<button type="button" ${out?'':'class="ghost"'} data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">${out?'Mark paid':'Mark received'}</button></div></details>`};
+  const lim=(arr,out)=>{if(!limit||arr.length<=limit)return arr.map(x=>prow(x,out)).join('');return arr.slice(0,limit).map(x=>prow(x,out)).join('')+`<details class="more"><summary class="link" style="padding:8px 0;font-weight:600">Show all ${arr.length} ▾</summary>${arr.slice(limit).map(x=>prow(x,out)).join('')}</details>`};
+  let top='';
+  if(!me)top=pick;
+  else{const pay=all.filter(x=>x.from===me),get=all.filter(x=>x.to===me),P=sum(pay.map(x=>x.amount)),G=sum(get.map(x=>x.amount));
+    top=`<div class="sum2"><div><small>You pay</small><b class="neg">${money(P)}</b></div><div><small>You get back</small><b class="pos">${money(G)}</b></div></div>
+    ${pay.length?`<h2>You pay</h2>${lim(pay,true)}`:''}${get.length?`<h2>You get back</h2>${lim(get,false)}`:''}
+    ${!pay.length&&!get.length?`<div class="empty">${t.expenses.length?'You\u2019re all settled up. 🎉':'Nothing to settle yet.'}</div>`:''}
+    ${t.people.includes(t.mine)?'':'<small class="mute" style="display:block;margin-top:8px">Not you? <button type="button" class="link" id="notMe">Change</button></small>'}`}
+  return top}
 function pairLines(t,me,o){const L=[];
   const desc=(e,p)=>e.shares?`exact split`:`${money(e.amount,t)} ÷ ${e.for.length}`;
   t.expenses.forEach(e=>{
@@ -463,7 +483,7 @@ function spendCard(t=T()){
 function sidePanel(){
   const t=T(),n=net(t),max=Math.max(1,...t.people.map(p=>Math.abs(n[p]||0)));
   if(!t.people.length)return '';
-  return spendCard(t)+`<div class="card"><h3>Where everyone stands</h3>${t.people.map(p=>{const v=n[p]||0;return `<div style="margin-top:12px"><div class="row" style="padding:0;border:0"><span>${esc(p)}</span><b class="${v>0?'pos':v<0?'neg':''}">${v>0?'gets '+money(v):v<0?'owes '+money(-v):'settled'}</b></div><div class="bar"><i style="width:${Math.abs(v)/max*100}%;${v<0?'background:var(--bad)':''}"></i></div></div>`}).join('')}<div class="actions"><a href="#settle" class="mute">Settle up →</a></div></div>`;
+  return (tab==='expenses'?`<div class="deskonly">${spendCard(t)}</div>`:spendCard(t))+`<div class="card"><h3>Where everyone stands</h3>${t.people.map(p=>{const v=n[p]||0;return `<div style="margin-top:12px"><div class="row" style="padding:0;border:0"><span>${esc(p)}</span><b class="${v>0?'pos':v<0?'neg':''}">${v>0?'gets '+money(v):v<0?'owes '+money(-v):'settled'}</b></div><div class="bar"><i style="width:${Math.abs(v)/max*100}%;${v<0?'background:var(--bad)':''}"></i></div></div>`}).join('')}<div class="actions"><a href="#settle" class="mute">Settle up →</a></div></div>`;
 }
 const fmtDay=d=>{const x=new Date(d+'T00:00');return isNaN(x)?d:x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
 function statsCard(){
@@ -519,7 +539,7 @@ expenses(){
     return `<div class="day"><h3>${label}</h3><b>${money(sum(es.map(e=>e.amount)))}</b></div>`+
       es.map(e=>`<div class="ex">${catIcon(catOf(e))}<div class="main"><div class="tap" data-edit="${e.id}" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.what)}</b><span class="amt">${money(e.amount)}</span></div><small style="display:block">${esc(e.payer)} paid · ${e.for.length===T().people.length?'everyone':e.for.length+' '+(e.for.length===1?'person':'people')}${e.by&&e.by!==e.payer?` · added by ${esc(e.by)}`:''}</small>${myLine(e)}</div>${paidBox(e)}</div></div>`).join('');
   }).join('');
-  return `<div class="two"><section><div class="toolbar"><input id="q" type="search" placeholder="Search expenses" value="${esc(ui.q)}" aria-label="Search expenses"></div>${body||`<div class="empty">${q?'No expenses match.':'No expenses yet. Tap Add expense to log the first one.'}</div>`}</section><aside>${sidePanel()}</aside></div>`;
+  return `<div class="two"><section>${t.expenses.length?settleTop(t,3)+`<div class="mob">${spendCard(t)}</div><div class="day" style="margin-top:22px"><h2 style="margin:0">Day by day</h2><small class="mute">${t.expenses.length} expenses ↓</small></div>`:''}<div class="toolbar"><input id="q" type="search" placeholder="Search expenses" value="${esc(ui.q)}" aria-label="Search expenses"></div>${body||`<div class="empty">${q?'No expenses match.':'No expenses yet. Tap Add expense to log the first one.'}</div>`}</section><aside>${sidePanel()}</aside></div>`;
 },
 balances(){
   const t=T(),n=net(t),owed=debts();
@@ -545,21 +565,7 @@ settle(){
   if(t.people.length<2)return `<div class="empty">Add people first.</div>`;
   const me=t.people.includes(t.mine)?t.mine:(t.people.includes(ui.me)?ui.me:'');
   const pays=t.payments.slice().reverse().map(p=>row(`${esc(p.from)} paid ${esc(p.to)}<small style="display:block">${p.claim?'<b class="neg">Waiting for confirmation</b> · ':''}${p.at?new Date(p.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}</small>${p.claim&&canEdit()?`<button type="button" class="ghost" data-confirm="${p.id}" style="margin-top:6px;min-height:36px;padding:6px 12px">Confirm</button>`:''}`,`<span style="display:flex;gap:4px;align-items:center"><span class="amt">${money(p.amount)}</span><button type="button" class="link" data-delpay="${p.id}" aria-label="Delete payment">Delete</button></span>`)).join('');
-  const all=pairDebts(t),upi=(x)=>upiOf(x.to)&&t.cur==='₹'?`<a class="upi" href="upi://pay?pa=${encodeURIComponent(upiOf(x.to))}&pn=${encodeURIComponent(x.to)}&am=${(x.amount/100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(t.name)}">Pay by UPI</a>`:'';
-  const pick=`<div class="card"><b>Which one are you?</b><small style="display:block;margin-bottom:8px">Pick your name to see what you pay and get.</small><select id="me"><option value="">Choose…</option>${t.people.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>`;
-  const prow=(x,out)=>{const o=out?x.to:x.from,L=pairLines(t,me,o);
-    return `<details class="pr"><summary><span class="prl">${av(o)}<span><b>${esc(o)}</b><small style="display:block">${out?'you pay':'pays you'} · tap to see how</small></span></span><span class="amt ${out?'neg':'pos'}">${money(x.amount)}</span></summary>
-    <div class="how"><small class="mute" style="display:block;margin-bottom:6px">How ${money(x.amount)} adds up</small>${L.map(l=>`<div class="hl"><span>${l.t}</span><b class="${l.v>0?(out?'neg':'pos'):(out?'pos':'neg')}">${l.v>0?'+':'−'}${money(Math.abs(l.v))}</b></div>`).join('')}
-    <div class="hl tot"><span>${out?`You pay ${esc(o)}`:`${esc(o)} pays you`}</span><b>${money(x.amount)}</b></div>
-    <small class="mute" style="display:block;margin-top:6px">+ adds to what ${out?'you owe':'they owe you'}, − takes it off.</small></div>
-    <div class="btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${out?upi(x):''}<button type="button" ${out?'':'class="ghost"'} data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">${out?'Mark paid':'Mark received'}</button></div></details>`};
-  let top='';
-  if(!me)top=pick;
-  else{const pay=all.filter(x=>x.from===me),get=all.filter(x=>x.to===me),P=sum(pay.map(x=>x.amount)),G=sum(get.map(x=>x.amount));
-    top=`<div class="sum2"><div><small>You pay</small><b class="neg">${money(P)}</b></div><div><small>You get back</small><b class="pos">${money(G)}</b></div></div>
-    ${pay.length?`<h2>You pay</h2>${pay.map(x=>prow(x,true)).join('')}`:''}${get.length?`<h2>You get back</h2>${get.map(x=>prow(x,false)).join('')}`:''}
-    ${!pay.length&&!get.length?`<div class="empty">${t.expenses.length?'You\u2019re all settled up. 🎉':'Nothing to settle yet.'}</div>`:''}
-    ${t.people.includes(t.mine)?'':'<small class="mute" style="display:block;margin-top:8px">Not you? <button type="button" class="link" id="notMe">Change</button></small>'}`}
+  const all=pairDebts(t),top=settleTop(t,0);
   const others=all.filter(x=>x.from!==me&&x.to!==me),simple=simpleDebts(t);
   return `<div class="two"><section>${top}
   ${others.length?`<details class="card" style="margin-top:16px"><summary><b>Everyone else</b> · ${others.length} payment${others.length===1?'':'s'} ▾</summary>${others.map(x=>row(`${esc(x.from)} → ${esc(x.to)}`,`<span style="display:flex;gap:6px;align-items:center"><span class="amt">${money(x.amount)}</span><button type="button" class="link" data-pay="${esc(x.from)}|${esc(x.to)}|${x.amount}">Paid</button></span>`)).join('')}</details>`:''}
@@ -863,7 +869,7 @@ document.addEventListener('click',ev=>{
   else if(el.id==='imgBtn')shareImage();
   else if(el.id==='wrapBtn')openWrapped();
   else if(ds.confirm){const p=t.payments.find(x=>x.id===ds.confirm);if(p){p.claim=false;p.u=Date.now();commit('Payment confirmed.')}}
-  else if(ds.trip){store.cur=ds.trip;persist();const x=T();location.hash=x.expenses.length&&x.people.length>1?'settle':'expenses'}
+  else if(ds.trip){store.cur=ds.trip;persist();location.hash='expenses'}
   else if(ds.role!==undefined){const p=t.people[ds.role];const r=t.roles[p]||'member',nx={member:'cohost',cohost:'viewer',viewer:'member'}[r];t.roles[p]=nx;commit(p+' is now a '+ROLE[nx].toLowerCase()+'.')}
   else if(el.id==='profBtn')editProfile();
   else if(el.id==='myQr')myQr();
@@ -994,7 +1000,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.9';
+const APP_VERSION='2.1.0';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
