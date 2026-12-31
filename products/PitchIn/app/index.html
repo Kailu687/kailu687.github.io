@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--card:light-dark(#f6f6f6,#111);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0c1f15);--fieldink:light-dark(#0a0a0a,#b8f5d0);--acc:light-dark(#0a0a0a,#b8f5d0);--accink:light-dark(#fff,#000);--bad:light-dark(#b3261e,#ff9b93);--pad:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#4a4a4a,#c9c9c9);--line:light-dark(#e3e3e3,#262626);--card:light-dark(#f6f6f6,#111);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0c1f15);--fieldink:light-dark(#0a0a0a,#b8f5d0);--acc:light-dark(#0a0a0a,#b8f5d0);--accink:light-dark(#fff,#000);--bad:light-dark(#b3261e,#ff9b93);--pad:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -156,7 +156,8 @@ nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1
 :root[data-theme=dark] .budget .bar i{background:var(--mint)}
 .upi{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 
-.badge{display:inline-block;font:600 11px Inter,sans-serif;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.08);vertical-align:middle;margin-right:8px}
+.myl{margin-top:6px;font:600 14px Inter,sans-serif;color:var(--mute)}.myl.pos{color:light-dark(#137a43,#6fe3a1)}.myl.neg{color:light-dark(#b3261e,#ff8a80)}
+.badge{display:inline-flex;align-items:center;justify-content:center;line-height:1;font:600 11px Inter,sans-serif;padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.08);vertical-align:middle;margin-right:8px}
 .badge:empty{display:none}
 .apptitle{display:none;font-size:1.4rem}body.on-home .apptitle{display:block}
 :root[data-theme=dark] .badge{background:rgba(255,255,255,.12)}
@@ -259,7 +260,7 @@ h2{letter-spacing:-.01em}
   <div class="stats" id="stats"></div>
 </div></header>
 <div class="shell"><nav id="nav" aria-label="Sections"></nav>
-<main><div class="wrap" id="view"></div></main></div>
+<main><div class="wrap" id="view" style="padding-bottom:96px"></div></main></div>
 <button class="fab" id="fab" type="button">+ Add expense</button>
 
 <dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
@@ -297,6 +298,7 @@ if(!store||!Array.isArray(store.trips)||!store.trips.length){
 store.trips.forEach(normTrip);
 if(!Array.isArray(store.teams))store.teams=[];
 if(!store.device)store.device=uid()+uid();
+store.trips.forEach(t=>{if(!t.host&&!t.room)t.host=store.device});
 if(!store.me)store.me={name:'',color:0,upi:''};
 if(!store.me.id){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';store.me.id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%A.length]).join('')}
 store.trips.forEach(t=>{if(!t.host)t.host=store.device;if(!t.roles)t.roles={};if(!t.del)t.del=[];if(!t.ids)t.ids={}});
@@ -417,7 +419,7 @@ function charSvg(c){c=c||{};const sk=SKIN[c.s||0],hc=HAIRC[c.c||0],h=c.h||0,a=c.
 const meName=()=>store.me.name;
 const avatarOf=p=>{if(p&&meName()&&p.toLowerCase()===meName().toLowerCase()){if(store.me.photo)return {photo:store.me.photo};if(store.me.char)return {char:store.me.char}}const o=(store.avs||{})[p];return o?{char:o}:null};
 const av=(p,cls='av')=>{const A=avatarOf(p);if(A)return `<span class="${cls} pic" title="${esc(p)}">${A.photo?`<img src="${A.photo}" alt="">`:charSvg(A.char)}</span>`;const i=Math.max(0,T().people.indexOf(p));return `<span class="${cls}" style="background:${COLS[i%COLS.length]}" title="${esc(p)}">${esc((p.trim()[0]||'?').toUpperCase())}</span>`};
-const avs=ps=>`<span class="avs">${ps.slice(0,6).map(p=>av(p)).join('')}${ps.length>6?`<span class="av" style="background:var(--line)">+${ps.length-6}</span>`:''}</span>`;
+const avs=ps=>`<span class="avs">${ps.slice(0,6).map(p=>av(p)).join('')}${ps.length>6?`<span class="av" style="background:var(--ink);color:var(--bg);font-size:11px">+${ps.length-6}</span>`:''}</span>`;
 const ARROW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const ICON={trips:'<path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18"/>',teams:'<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',expenses:'<path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h5"/>',balances:'<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',settle:'<path d="M3 12l5 5L21 4"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',trip:'<path d="M4 21V4l8 4 8-4v13l-8 4z"/><circle cx="12" cy="12" r="3" opacity="0"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
 const CATS={food:['Food','#ffd6a5','<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 0-3 2-3 5s1 4 3 4v9"/>'],stay:['Stay','#cdb4ff','<path d="M3 20V8M3 14h18v6M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.01"/>'],travel:['Travel','#a0e7ff','<path d="M5 17h14M6 17l1.5-6h9L18 17M8 17v2M16 17v2M9 7h6"/><circle cx="8" cy="14" r=".5"/><circle cx="16" cy="14" r=".5"/>'],fun:['Fun','#ffadad','<path d="M4 9l16-4v4a2 2 0 0 0 0 4v4L4 21v-4a2 2 0 0 0 0-4z"/>'],shop:['Shopping','#caffbf','<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>'],other:['Other','#e5e5e5','<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>']};
@@ -431,10 +433,14 @@ function whoLine(e){
   const all=n===t.people.length&&t.people.length>2?'everyone':e.for.map(esc).join(', ');
   return `${esc(e.payer)} paid · ${e.shares?'exact split':'split'} ${n===1?'for':'between'} ${all}`;
 }
+function myLine(e){const t=T(),me=t.mine;if(!me||!t.people.includes(me))return '';const sh=share(e,me);
+  if(e.payer===me){const back=e.amount-sh;return back>0?`<div class="myl pos">You get back ${money(back)}</div>`:`<div class="myl">Just for you</div>`}
+  if(!sh)return `<div class="myl">You're not in this one</div>`;
+  return (e.paid||[]).includes(me)?`<div class="myl">You paid back ${money(sh)} ✓</div>`:`<div class="myl neg">You owe ${esc(e.payer)} ${money(sh)}</div>`}
 function paidBox(e){
   const others=e.for.filter(p=>p!==e.payer);if(!others.length)return '';
   const done=others.filter(p=>(e.paid||[]).includes(p)).length;
-  return `<details ${ui.open===e.id?'open':''} data-open="${e.id}"><summary>${done===others.length?'Everyone paid back':`Paid back: ${done} of ${others.length}`} ▾</summary>${others.map(p=>`<label class="chk"><input type="checkbox" data-paid="${e.id}" data-p="${esc(p)}" ${(e.paid||[]).includes(p)?'checked':''}>${esc(p)} paid back ${money(share(e,p))}</label>`).join('')}</details>`;
+  return `<details ${ui.open===e.id?'open':''} data-open="${e.id}"><summary>Who's in · ${done===others.length?'everyone paid back':`${done} of ${others.length} paid back`} ▾</summary><small style="display:block;margin:6px 0">${esc(e.payer)} paid for ${e.for.map(esc).join(', ')}</small>${others.map(p=>`<label class="chk"><input type="checkbox" data-paid="${e.id}" data-p="${esc(p)}" ${(e.paid||[]).includes(p)?'checked':''}>${esc(p)} paid back ${money(share(e,p))}</label>`).join('')}</details>`;
 }
 function spendCard(t=T()){
   if(!t.expenses.length)return '';
@@ -474,7 +480,7 @@ trips(){
   const me=store.me.name;
   const cards=store.trips.slice().sort((a,b)=>(b.u||b.created||0)-(a.u||a.created||0)).map(x=>{const tot=sum(x.expenses.map(e=>e.amount)),mine=x.mine||(x.people.find(p=>me&&p.toLowerCase()===me.toLowerCase())||''),n=mine?net(x)[mine]||0:null,my=mine?sum(x.expenses.map(e=>share(e,mine))):0,days=[...new Set(x.expenses.map(e=>e.day))].sort(),km=tripKm(x);
     const cats={};x.expenses.forEach(e=>{const k=catOf(e);cats[k]=(cats[k]||0)+e.amount});
-    return `<button type="button" class="trip-card lg" data-trip="${x.id}"><span class="tc-top"><b style="font-size:1.15rem">${esc(x.name)}</b><span class="badge">${ROLE[myRole(x)]}</span></span>
+    return `<button type="button" class="trip-card lg" data-trip="${x.id}"><span class="tc-top"><b style="font-size:1.15rem">${esc(x.name)}</b><span style="display:flex;gap:6px;align-items:center"><span class="badge">${ROLE[myRole(x)]}</span><span class="link" role="button" tabindex="0" data-deltrip="${x.id}" aria-label="Delete ${esc(x.name)}" style="font-size:13px;padding:4px 6px">🗑</span></span></span>
     <span class="mute" style="font-size:13px">${days.length?fmtDay(days[0])+(days.length>1?' – '+fmtDay(days[days.length-1]):''):'No expenses yet'}</span>
     <span class="tc-amt">${money(tot,x)}</span>
     ${tot?`<span class="stack" style="width:100%;margin:4px 0">${Object.entries(cats).map(([k,v])=>`<i style="width:${v/tot*100}%;background:${CATS[k][1]}"></i>`).join('')}</span>`:''}
@@ -501,7 +507,7 @@ expenses(){
     const d=new Date(day+'T00:00');
     const label=isNaN(d)?esc(day):d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});
     return `<div class="day"><h3>${label}</h3><b>${money(sum(es.map(e=>e.amount)))}</b></div>`+
-      es.map(e=>`<div class="ex">${catIcon(catOf(e))}<div class="main"><div class="tap" data-edit="${e.id}" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.what)}</b><span class="amt">${money(e.amount)}</span></div><small style="display:block">${whoLine(e)}${e.by&&e.by!==e.payer?` · added by ${esc(e.by)}`:''}</small></div><div class="meta">${avs(e.for)}</div>${paidBox(e)}</div></div>`).join('');
+      es.map(e=>`<div class="ex">${catIcon(catOf(e))}<div class="main"><div class="tap" data-edit="${e.id}" role="button" tabindex="0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.what)}</b><span class="amt">${money(e.amount)}</span></div><small style="display:block">${esc(e.payer)} paid · ${e.for.length===T().people.length?'everyone':e.for.length+' '+(e.for.length===1?'person':'people')}${e.by&&e.by!==e.payer?` · added by ${esc(e.by)}`:''}</small>${myLine(e)}</div>${paidBox(e)}</div></div>`).join('');
   }).join('');
   return `<div class="two"><section><div class="toolbar"><input id="q" type="search" placeholder="Search expenses" value="${esc(ui.q)}" aria-label="Search expenses"></div>${body||`<div class="empty">${q?'No expenses match.':'No expenses yet. Tap Add expense to log the first one.'}</div>`}</section><aside>${sidePanel()}</aside></div>`;
 },
@@ -798,7 +804,7 @@ function importText(txt){
   else if(o&&o.trip)trips=[o.trip];
   else if(o&&Array.isArray(o.people))trips=[Object.assign(blankTrip('Imported trip'),o,{id:undefined})];
   else return 'No trip found in that backup.';
-  trips=trips.map(x=>{const n=normTrip(JSON.parse(JSON.stringify(x)));if(store.trips.some(s=>s.id===n.id))n.id=uid();if(store.trips.some(s=>s.name===n.name))n.name+=' (imported)';return n});
+  trips=trips.map(x=>{const n=normTrip(JSON.parse(JSON.stringify(x)));if(!n.host)n.host=store.device;if(store.trips.some(s=>s.id===n.id))n.id=uid();if(store.trips.some(s=>s.name===n.name))n.name+=' (imported)';return n});
   store.trips.push(...trips);store.cur=trips[trips.length-1].id;tab='expenses';location.hash='expenses';
   commit(trips.length>1?trips.length+' trips imported.':'Imported “'+trips[0].name+'”.');
   return '';
@@ -806,7 +812,7 @@ function importText(txt){
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
+  const el=ev.target.closest('[data-deltrip],[data-edit],[data-go],[data-pay],[data-delpay],[data-mode],[data-ren],[data-delp],#partBtn,#shareBtn,#newTrip,#delTrip,#exportBtn,#exportAll,#importBtn,#imgBtn,#wrapBtn,#saveTeam,[data-team],[data-tstats],[data-link],[data-tlink],[data-upi],[data-confirm],[data-trip],[data-role],#profBtn,#myQr,#scanUser,#updGo,#bkNow,#joinBtn,#shareQr,#newTrip2,#addMe,#payLog,#geoBtn,[data-unstop],#hereStop,#geoReset,[data-theme-set],[data-accset],summary');
   if(!el||el.closest('dialog'))return;
   const t=T(),ds=el.dataset;
   if(el.tagName==='SUMMARY'){const d=el.parentElement;ui.open=d.open?null:d.dataset.open;return}
@@ -849,6 +855,8 @@ document.addEventListener('click',ev=>{
   else if(ds.themeSet){ui.theme=ds.themeSet;saveUi();applyTheme();render()}
   else if(el.id==='shareBtn')copyOrShare(summaryText(),'Trip summary');
   else if(el.id==='newTrip')newTrip();
+  else if(el.dataset.deltrip){const x=store.trips.find(y=>y.id===el.dataset.deltrip);if(!x)return;const host=myRole(x)==='host';
+    ask((host?'Delete ':'Remove ')+x.name+'?',`<p>${host?'This deletes the trip and all its expenses from this phone.':'This removes the trip from this phone only. Everyone else keeps it.'} You can undo right after.</p>`,host?'Delete trip':'Remove',()=>{const s=snapshot();store.trips=store.trips.filter(y=>y.id!==x.id);if(!store.trips.length)store.trips.push(blankTrip('My trip'));if(store.cur===x.id)store.cur=store.trips[0].id;commit(host?'Trip deleted.':'Trip removed.',s)})}
   else if(el.id==='delTrip')ask('Delete '+t.name+'?',`<p>This removes the trip and all its expenses from this device. Back it up first if you might need it.</p>`,'Delete trip',()=>{
     const s=snapshot();store.trips=store.trips.filter(x=>x.id!==t.id);if(!store.trips.length)store.trips.push(blankTrip('My trip'));store.cur=store.trips[0].id;commit('Trip deleted.',s)});
   else if(el.id==='exportBtn')backup(false);
@@ -953,7 +961,7 @@ const liveState={};function setLive(t,st){liveState[t.id]=st;const b=$('liveDot'
 setInterval(()=>{Object.values(socks).forEach(w=>{try{w.readyState===1&&w.send('ping')}catch(e){}})},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)}});
 setTimeout(()=>{liveConnect();store.trips.filter(t=>t.room).forEach(pullSync)},800);
-const APP_VERSION='2.0.6';
+const APP_VERSION='2.0.7';
 const vcmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 async function checkUpdate(){
   try{const r=await fetch('https://kailashamarnath.me/products/PitchIn/version.json',{cache:'no-store'});const v=await r.json();
